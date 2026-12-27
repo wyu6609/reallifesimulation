@@ -113,6 +113,12 @@ void main(){
     float sheen=1.-smoothstep(.0,.51,abs(R.y-.12));
     color*=.92+.13*brushed;
     color+=vec3(.073,.077,.115)*sheen*sheen;
+    // A soft contact shadow follows the raised magnets more closely than
+    // interpolation across the large steel door triangles.
+    if(world.y>1.16 && world.z< -3.034){
+      vec2 uv=vec2((-1.0495-world.x)/.789,(world.y-1.16)/.572);
+      color*=1.-.28*texture2D(magnets,uv+vec2(.001,.008),2.).a;
+    }
   } else if(style.z==9.){
     // Shallow horizontal ridges in the tile behind the light bars.
     vec2 uv=vec2((world.x+world.z)*.11,world.y*.91);

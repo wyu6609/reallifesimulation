@@ -94,6 +94,11 @@ async function init(){
       return 4;
     }
     if(y<2.84&&dy<-.74&&x<.72)return 7;
+    // The viewer may be on the kitchen side of the hall facing its closets.
+    if(x>-.92&&x<.54&&y>1.94&&y<4.35&&dx>.35){
+      const atClosets=y+(.54-x)*dy/dx;
+      if(atClosets>1.94&&atClosets<4.32)return 0;
+    }
     if(y>5.4&&x>-.99&&x<.72&&dy>.82)return 8;
     if(y>livingStart)return 3;
     if(y>2.32&&(x<-.22||dx<-.56))return 2;
