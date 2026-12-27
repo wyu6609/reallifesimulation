@@ -18,6 +18,24 @@ test('The room and detail shortcuts clear the walls and furniture',()=>{
     assert.ok(walls.every(([a,b,c,d])=>Math.max(a-x,x-c,b-y,y-d)>=.18))
 })
 
+test('The kitchen column clears the desk, both cat slings and the middle of the window',()=>{
+  const column=walls.find(([x,y,right,end])=>x<0 && right<0 && y===4.38 && end===5.17)
+  assert.ok(column)
+  for(const eye of [stops[0],detailViews.get('hall')]){
+    // The far edge of the post is the limiting edge when looking left.
+    for(const [x,y] of [[-.823,7.73],[-1.461,7.61],[-1.403,8.07],[-2.115,8.42]]){
+      const rayX=eye.x+(x-eye.x)*(column[3]-eye.y)/(y-eye.y)
+      assert.ok(rayX>column[2]+.012,'line of sight also clears the baseboard')
+    }
+  }
+  const walk=setup(target,target,{style:{}},()=>{},()=>{})
+  Object.assign(walk.pose,{x:-.28,y:3.64,yaw:0})
+  handlers.keydown({code:'KeyW',preventDefault(){}})
+  for(let i=0;i<10;i++)walk.update(.1)
+  handlers.keyup({code:'KeyW'})
+  assert.ok(walk.pose.y>5.5,'can walk through the former post location')
+})
+
 test('Walk through the clear side of the tub and back, without crossing the curtain or taps',()=>{
   const walk=setup(target,target,{style:{}},()=>{},()=>{})
   function move(code,frames) {
