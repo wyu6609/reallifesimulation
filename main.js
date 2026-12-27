@@ -1,0 +1,175 @@
+import {Raycaster,Vector2} from 'three';
+import {createView} from './render.js';
+import {stops,setup} from './walk.js';
+import {createResident} from './resident.js';
+import {createPets} from './pets.js';
+import {createLevels} from './level.js';
+
+const $=id=>document.getElementById(id);
+const canvas=$('view'),load=$('load'),nav=$('navigation'),options=$('settings'),action=$('garageAction');
+const params=new URLSearchParams(location.search);
+function loading(text,percent){
+  load.hidden=!text; load.style.pointerEvents=text?'auto':'none';
+  if(text)load.querySelector('span').textContent=text+(percent?' · '+percent+'%':'');
+}
+let timeout;
+function toast(message){
+  if(!message)return;
+  const notice=$('notice');notice.textContent=message;notice.hidden=false;
+  clearTimeout(timeout);timeout=setTimeout(()=>notice.hidden=true,1450);
+}
+async function init(){
+  const render=await createView(canvas);
+  const {scene,renderer,camera}=render;
+  let busy=false,playing=false,last=0,roomID=-1,clock=0,idleTimer=0,dirty=true;
+  const ray=new Raycaster(),point=new Vector2();
+  function wake(){
+    if(idleTimer){clearTimeout(idleTimer);idleTimer=0}
+    if(busy||document.hidden||nav.open||options.open)return;
+    busy=true;requestAnimationFrame(frame);
+  }
+  const triangle=$('playIcon').getAttribute('d');
+  function tourState(state){
+    playing=state;
+    $('tour').querySelector('span').textContent=playing?'End tour':'Start tour';
+    $('playIcon').setAttribute('d',playing?'M2 2H16V16H2Z':triangle);
+    if(playing)$('hint').hidden=true;
+  }
+  const motion=setup(canvas,$('stick'),$('knob'),wake,tourState);
+  const levels=createLevels(renderer,scene,camera,motion.pose,wake,loading,(down,rects)=>{
+    motion.setBounds(rects);
+    camera.near=down?.035:.028;camera.updateProjectionMatrix();
+    $('tour').hidden=down;
+    action.querySelector('span').textContent=down?'Return upstairs':'Enter B1 garage';
+    action.querySelector('kbd').textContent=down?'G':'F';
+    roomID=-1;last=0;dirty=true;
+    canvas.focus();
+  });
+  loading('Preparing the apartment',60);
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  const resident=createResident(scene),pets=createPets(scene);
+  function roomAt({x,y,yaw}){
+    if(levels.active)return 7;
+    const dx=Math.sin(yaw),dy=Math.cos(yaw);
+    if(y<2.94&&(x>.78||(y>.82&&y<1.94&&dx>.67)))return 1;
+    if(x>.78&&y>3.05){
+      if(x>2.23&&(y<4.38||(y<5.93&&dy<-.65)))return 5;
+      if(y>6.03&&dx<-.20&&x<2.7)return 6;
+      return 4;
+    }
+    if(y>4.57)return 3;
+    if(y>2.32&&(x<-.22||dx<-.56))return 2;
+    return 0;
+  }
+  function nearDoor(){
+    const p=motion.pose;
+    return p.y<1.54&&p.x<.70&&Math.cos(p.yaw)<-.39;
+  }
+  function frame(time){
+    busy=false;
+    if(document.hidden||nav.open||options.open||levels.busy){last=0;return}
+    const dt=last?Math.min((time-last)*.001,.1):.01667;last=time;clock+=dt;
+    const p=motion.pose;
+    const moving=motion.update(dt);
+    const animate=levels.update(clock,dt,render.tier,moving);
+    const at=roomAt(p);
+    if(at!==roomID){roomID=at;$('room').textContent=at===7?'B1 garage':stops[at].name}
+    const hide=!(levels.active||nearDoor()&&!playing);
+    if(action.hidden!==hide)action.hidden=hide;
+    if(moving||levels.active)render.observe(time);
+    if(levels.active){
+      levels.draw();wake();return;
+    }
+    const active=resident.update(clock,dt,camera,render.tier<2);
+    const live=pets.update(clock,dt,camera,render.tier<2);
+    render.draw(p,dirty);dirty=false;
+    if(moving||animate)wake();
+    else if(active||live!==false)idleTimer=setTimeout(wake,render.tier<2?45:27);
+    else last=0;
+  }
+  function goDown(){if(levels.active||levels.busy)return;motion.stop();motion.clear();levels.enter()}
+  function visit(index){
+    if(levels.busy)return;
+    if(nav.open)nav.close();
+    if(index===7){goDown();return}
+    if(levels.active)levels.leave();
+    motion.jump(index);canvas.focus();
+  }
+  const icons=[
+  'M4 21h16M6 21V3h12v18M14 12h1',
+  'M2 12h20M4 12v3q0 4 4 4h8q4 0 4-4v-3M6 19v2m12-2v2M5 12V6q0-5 5-2l1 2m-2 2 4-3',
+  'M4 4h16v17H4zM4 9h16M7 12h10v6H7zM8 6.5h.1m3 0h.1M16 6.5h1',
+  'M5 10V7q0-3 3-3h8q3 0 3 3v3M6 18v2m12-2v2M6 13h12v-1a2 2 0 0 1 4 0v5H2v-5a2 2 0 0 1 4 0z',
+  'M2 6v14m20-7v7M2 17h20v-4q0-3-3-3H9v3H2m0-5h5v5',
+  'M4 21V3h16v18zM12 3v18m-3-11v3m6-3v3',
+  'M4 3h16v11H4zM12 14v4m-4 0h8M2 21h20',
+  'M3 21V8l9-5 9 5v13M7 21V10h10v11m-10-7h10m-10 4h10'
+  ];
+  const buttons=[...stops,{name:'B1 garage'}].map((s,i)=>{
+    const b=document.createElement('button');
+    b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'+s.name;
+    b.onclick=()=>visit(i);
+    $('places').append(b);return b;
+  });
+  function open(dialog){if(levels.busy)return;motion.clear();last=0;dialog.showModal()}
+  $('rooms').onclick=()=>{buttons.forEach((b,i)=>b.setAttribute('aria-current',String(i===roomID)));open(nav)};
+  $('options').onclick=()=>open(options);
+  for(const d of [nav,options]){
+    d.querySelector('button').onclick=()=>d.close();
+    d.addEventListener('close',()=>{last=0;wake()});
+    d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});
+  }
+  $('tour').onclick=()=>{if(playing)motion.stop();else motion.tour();canvas.focus()};
+  action.onclick=()=>levels.active?levels.leave():goDown();
+  const quality=$('quality').querySelectorAll('button');
+  const notes={Auto:'Adjusts resolution as you walk.',Eco:'Reduces GPU load and battery use.',High:'Uses a higher resolution for sharper details.'};
+  for(const b of quality)b.onclick=()=>{
+    for(const v of quality)v.setAttribute('aria-pressed',String(b===v));
+    $('qualityNote').textContent=notes[b.textContent];render.setPolicy(b.textContent);wake();
+  };
+  const requested=params.get('quality');
+  if(requested==='eco'||requested==='ultra-low')quality[0].click();
+  if(requested==='high')quality[2].click();
+  const full=$('full');full.hidden=!document.fullscreenEnabled;
+  full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{full.hidden=true}};
+  document.addEventListener('fullscreenchange',()=>full.setAttribute('aria-label',document.fullscreenElement?'Exit full screen':'Full screen'));
+  let pointer,x0,y0,moved;
+  canvas.addEventListener('pointerdown',e=>{pointer=e.pointerId;x0=e.clientX;y0=e.clientY;moved=false});
+  canvas.addEventListener('pointermove',e=>{if(pointer===e.pointerId&&Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>8)moved=true});
+  canvas.addEventListener('pointerup',e=>{
+    if(e.pointerId!==pointer||levels.busy||moved||e.button!==0)return;
+    const r=canvas.getBoundingClientRect();
+    point.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
+    ray.setFromCamera(point,camera);
+    if(levels.active)toast(levels.tap(ray));
+    else if(pets.tap(ray))levels.meow();
+    else resident.tap(ray);
+    wake();
+  });
+  window.addEventListener('resize',()=>{render.resize();wake()});
+  window.addEventListener('keydown',e=>{
+    if(nav.open||options.open||e.repeat||levels.busy)return;
+    if(e.key==='?')open(options);
+    if(e.key==='Escape'&&playing)motion.stop();
+    if(e.code==='KeyF'&&!playing&&!levels.active&&nearDoor())goDown();
+    if((e.code==='KeyG'||e.code==='KeyR')&&levels.active)levels.leave();
+  });
+  document.addEventListener('visibilitychange',()=>{last=0;wake()});
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();motion.clear()});
+  canvas.addEventListener('webglcontextrestored',()=>{render.resize();dirty=true;wake()});
+  const view=params.get('view');
+  const jump=({bathroom:1,kitchen:2,living:3,bedroom:4,closet:5,studio:6,desk:6})[view];
+  if(Number.isInteger(jump))motion.jump(jump);
+  levels.update(0,.0167,render.tier,false);
+  loading('Lighting the rooms',90);
+  if(renderer.extensions.has('KHR_parallel_shader_compile'))await renderer.compileAsync(scene,camera);
+  else renderer.compile(scene,camera);
+  if(view==='garage')goDown();
+  else {loading(null);wake()}
+  setTimeout(()=>$('hint').style.opacity='0',5800);
+}
+init().catch(err=>{
+  console.error(err);
+  loading('Unable to open the apartment. Check WebGL 2 support and refresh.');
+  load.querySelector('.stripe').hidden=true;
+});

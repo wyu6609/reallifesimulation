@@ -1,0 +1,263 @@
+// The web camera uses Blender's floor coordinates. Yaw turns right from +Y.
+import walls from './barriers.json' with {type: 'json'}
+
+export const stops = [
+  { name: 'Entry',          x: -.286, y: .385,  yaw: .106,  pitch: -.094 },
+  { name: 'Bathroom',       x: .372,  y: 1.36,  yaw: 1.539, pitch: -.18 },
+  { name: 'Kitchen',        x: -.284, y: 2.665, yaw: -1.053,pitch: -.158 },
+  { name: 'Living room',    x: .234,  y: 5.512, yaw: -.804, pitch: -.159 },
+  { name: 'Bedroom',        x: 1.735, y: 5.132, yaw: .070,  pitch: -.180 },
+  { name: 'Walk-in closet', x: 3.04,  y: 5.332, yaw: 3.157, pitch: -.20 },
+  { name: "Standing desk", x: 2.448, y: 6.25, yaw: -.953, pitch: -.319 }
+]
+
+// Each key = seconds from the previous key, x, y, unwrapped yaw, pitch.
+// Repeated positions hold still while looking around. The narrow gap between
+// the open wardrobe door and bedside chair needs an almost straight crossing.
+function view(seconds, index) {
+  const s = stops[index]
+  return [seconds, s.x, s.y, s.yaw, s.pitch]
+}
+const path = [
+  view(0,0), view(.46,0),
+  [.9, -.12,1.052, .68,-.095],
+  view(.97,1), view(.48,1),
+  [1.13, 1.25,1.36, 1.397,-.24],
+  [.95, 1.25,1.36, 2.18,-.41],
+  [.42, 1.25,1.36, 2.18,-.41],
+  [1.1, .35,1.36, 1.47,-.174],
+  [1.39, -.052,1.809, .056,-.072],
+  view(1.16,2), view(.48,2),
+  [1.24, -.985,3.46, -.682,-.254],
+  [.95, -1.223,3.666, -1.45,-.162],
+  [.91, -1.223,3.666, -2.185,-.139],
+  [.35, -1.223,3.666, -2.185,-.139],
+  [1.58, -.447,3.75, -.616,-.171],
+  [1.04, .209,4.057, .091,-.066],
+  [.88, .288,4.868, -.018,-.104],
+  view(1.03,3), view(.45,3),
+  [1.6, -1.145,6.228, -1.212,-.317],
+  [.49, -1.145,6.228, -1.212,-.317],
+  [1.72, -1.198,5.87, .411,-.155],
+  [1.6, -.118,6.851, .014,-.17],
+  [.69, -.118,6.851, .162,-.359],
+  [1.03, -.118,6.851, 1.037,-.085],
+  [1.36, .204,5.928, 2.564,-.129],
+  [1.05, .309,5.103, 1.834,-.142],
+  [.75, .987,5.092, 1.424,-.137],
+  view(1.33,4), view(.48,4),
+  [1.34, 1.888,6.103, -.343,-.205],
+  view(1.55,6),view(2.45,6),
+  [1.96, 1.888,6.103, .984,-.307],
+  [1.12, 1.941,5.286, 1.65,-.109],
+  [.9, 2.679,5.29, 1.961,-.12],
+  view(1.17,5),view(.57,5),
+  [1.23, 3.032,4.619, 3.11,-.132],
+  [.65, 3.032,4.619, 3.11,-.132]
+]
+
+// Use shape-preserving cubic curves to ease into a stop without overshooting
+// the tight corners. Calculate all tangents once before the first walk.
+const slopes = path.map((b,i) => {
+  const d = [0,0,0,0,0]
+  if (i && i+1 < path.length) {
+    const a = path[i-1], c = path[i+1]
+    for (let j=1; j<=4; ++j) {
+      const inSpeed = (b[j]-a[j])/b[0]
+      const outSpeed = (c[j]-b[j])/c[0]
+      if (inSpeed*outSpeed > 0) {
+        const w1 = 2*c[0]+b[0], w2 = c[0]+2*b[0]
+        d[j] = (w1+w2)/(w1/inSpeed+w2/outSpeed)
+      }
+    }
+  }
+  return d
+})
+
+function curve(i, j, t) {
+  const a = path[i-1], b = path[i], delta = b[j]-a[j]
+  const d0 = b[0]*slopes[i-1][j], d1 = b[0]*slopes[i][j]
+  return a[j] + t*(d0 + t*(3*delta - 2*d0 - d1 + t*(d0+d1-2*delta)))
+}
+
+const radius = .18
+let obstacles=walls
+function blocked(x,y) {
+  for (let i=0; i<obstacles.length; ++i) {
+    const w = obstacles[i]
+    if (x>w[0]-radius && x<w[2]+radius && y>w[1]-radius && y<w[3]+radius) return true
+  }
+  return false
+}
+
+const codes = {
+  KeyW:1, KeyS:2, KeyA:4, KeyD:8,
+  ArrowLeft:16, ArrowRight:32, ArrowUp:64, ArrowDown:128
+}
+function clampPitch(value) {
+  return Math.max(-1.425,Math.min(1.425,value))
+}
+
+export function setup(canvas, stick, knob, wake, onTour) {
+  const pose = {x:0,y:0,yaw:0,pitch:0}
+  function place(s) {
+    pose.x=s.x
+    pose.y=s.y
+    pose.yaw=s.yaw
+    pose.pitch=s.pitch
+  }
+  place(stops[0])
+
+  let bits=0, stickID=null, dragID=null, stickX=0, stickY=0
+  let originX, originY, travel, cursorX, cursorY, sensitivity
+  let segment=0, elapsed=0
+
+  function resetStick() {
+    stickID=null
+    stickX=stickY=0
+    knob.style.transform='translate(0px,0px)'
+  }
+  function clear() {
+    bits=0
+    if (dragID!==null && canvas.hasPointerCapture(dragID)) canvas.releasePointerCapture(dragID)
+    if (stickID!==null && stick.hasPointerCapture(stickID)) stick.releasePointerCapture(stickID)
+    dragID=null
+    resetStick()
+  }
+  function stop() {
+    if (segment) {
+      segment=0
+      onTour(false)
+    }
+  }
+  function jump(index) {
+    if (!stops[index]) return
+    stop()
+    clear()
+    place(stops[index])
+    wake()
+  }
+  function tour() {
+    clear()
+    place(stops[0])
+    elapsed=0
+    const started=!segment
+    segment=1
+    if (started) onTour(true)
+    wake()
+  }
+  function advance(dt) {
+    elapsed += dt
+    while (elapsed >= path[segment][0]) {
+      elapsed -= path[segment][0]
+      if (++segment === path.length) {
+        const last = path[path.length-1]
+        pose.x=last[1]
+        pose.y=last[2]
+        pose.yaw=last[3]
+        pose.pitch=last[4]
+        stop()
+        return false
+      }
+    }
+    const t=elapsed/path[segment][0]
+    pose.x=curve(segment,1,t)
+    pose.y=curve(segment,2,t)
+    pose.yaw=curve(segment,3,t)
+    pose.pitch=curve(segment,4,t)
+    return true
+  }
+  function update(dt) {
+    dt=Math.min(.1, Math.max(0,dt))
+    if (segment) return advance(dt)
+    if (!(bits || stickX || stickY)) return false
+    const turn=((bits>>5)&1)-((bits>>4)&1)
+    const tilt=((bits>>6)&1)-((bits>>7)&1)
+    pose.yaw += turn*dt*1.9
+    pose.pitch = clampPitch(pose.pitch+tilt*dt*1.4)
+    const side=((bits>>3)&1)-((bits>>2)&1)+stickX
+    const forward=(bits&1)-((bits>>1)&1)-stickY
+    if (side || forward) {
+      const scale=1.92*dt/Math.max(1,Math.sqrt(side*side+forward*forward))
+      // The short substeps prevent clipping through thin doors. Resolve each
+      // axis independently so glancing contact slides along the surface.
+      const n=Math.max(1,Math.ceil(dt*1.92/.072))
+      const s=Math.sin(pose.yaw), c=Math.cos(pose.yaw)
+      const dx=(forward*s + side*c)*scale/n, dy=(forward*c - side*s)*scale/n
+      for (let k=0;k<n;k++) {
+        if (dx && !blocked(pose.x+dx,pose.y)) pose.x+=dx
+        if (dy && !blocked(pose.x,pose.y+dy)) pose.y+=dy
+      }
+    }
+    return true
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented ||
+        e.target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) ||
+        document.querySelector('dialog[open]')) return
+    if (e.code==='KeyR') {
+      if (!e.repeat && obstacles===walls) jump(0)
+      return
+    }
+    const mask=codes[e.code]
+    if (!mask) return
+    e.preventDefault()
+    stop()
+    bits|=mask
+    wake()
+  })
+  window.addEventListener('keyup', e => { bits &= ~codes[e.code] })
+  window.addEventListener('blur',clear)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clear() })
+
+  canvas.addEventListener('pointerdown',e => {
+    if (dragID!==null || e.button!==0) return
+    stop()
+    canvas.setPointerCapture(e.pointerId)
+    dragID=e.pointerId
+    cursorX=e.clientX
+    cursorY=e.clientY
+    sensitivity=Math.min(.006,Math.max(.0022,2.25/Math.max(1,Math.min(canvas.clientWidth,canvas.clientHeight))))
+    wake()
+  })
+  canvas.addEventListener('pointermove',e => {
+    if (e.pointerId!==dragID) return
+    pose.yaw+=(e.clientX-cursorX)*sensitivity
+    pose.pitch=clampPitch(pose.pitch-(e.clientY-cursorY)*sensitivity)
+    cursorX=e.clientX
+    cursorY=e.clientY
+    wake()
+  })
+  function steer(e) {
+    if (e.pointerId!==stickID) return
+    const dx=e.clientX-originX, dy=e.clientY-originY
+    const length=Math.sqrt(dx*dx+dy*dy)
+    const travelFraction=Math.min(length/travel,1)
+    const out=length ? Math.max(0,travelFraction-.16)/(.84*length) : 0
+    stickX=dx*out
+    stickY=dy*out
+    const thumb=length ? travel*travelFraction/length : 0
+    knob.style.transform='translate('+dx*thumb+'px,'+dy*thumb+'px)'
+    wake()
+  }
+  stick.addEventListener('pointerdown',e => {
+    if (stickID!==null || e.button!==0) return
+    e.preventDefault()
+    stop()
+    stick.setPointerCapture(e.pointerId)
+    stickID=e.pointerId
+    const box=stick.getBoundingClientRect()
+    originX=box.left+box.width/2
+    originY=box.top+box.height/2
+    travel=.32*box.width
+    steer(e)
+  })
+  stick.addEventListener('pointermove',steer)
+  for (const type of ['pointercancel','pointerup','lostpointercapture']) {
+    canvas.addEventListener(type, e => { if (e.pointerId===dragID) dragID=null })
+    stick.addEventListener(type, e => { if (e.pointerId===stickID) resetStick() })
+  }
+
+  return {pose,update,jump,tour,stop,clear,setBounds(rects){clear();stop();obstacles=rects||walls}}
+}
