@@ -1,5 +1,6 @@
 import {createMirror} from './mirrors.js';
 import {bathJambX} from './walk.js';
+import {tubHeight} from './tub.js';
 import modelUrl from './home.bin.gz?url';
 import * as T from 'three';
 import {gunzipSync} from 'fflate';
@@ -178,7 +179,7 @@ export async function createView(canvas) {
   function setPolicy(s){policy=s;tier=s==='Eco'?0:s==='High'?3:2;resize()}
   function draw(p,preload=false,animate=false){
     const {x,y,yaw,pitch}=p;
-    camera.position.set(x,1.575,-y);
+    camera.position.set(x,1.575+tubHeight(x,y),-y);
     camera.rotation.set(pitch,-yaw,0,'YXZ');
     const inBath=x>bathJambX&&y<2.96, inBed=x>.78&&y>3;
     const bathroom=preload||inBath||(!inBed&&y<4.25);

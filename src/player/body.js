@@ -48,7 +48,7 @@ export function createPlayerBody(scene, prepared) {
     c.quaternion.slerp(second.invert().multiply(orientation), weight)
   }
 
-  function leg(limb, side, stride, lift, tilt, standing, height, resting) {
+  function leg(limb, side, stride, lift, tilt, standing, height, resting, state, facing) {
     const { hip, knee, ankle } = limb
     const rest = 1 - speed
     const stool = resting === restSpots.stool
@@ -62,6 +62,11 @@ export function createPlayerBody(scene, prepared) {
       ankleHeight + lift + floor - height,
       lerp(side * 0.178, side * spread - lateral, standing),
     )
+    if (state.footHeight) {
+      // Sample the surface under each sole before solving the knee bend.
+      axis.set(end.x - .085, 0, end.z).applyQuaternion(root.quaternion).add(root.position)
+      end.y += state.footHeight(axis.x, -axis.z, facing) - state.floorHeight
+    }
     const thigh = -knee.position.y
     const calf = -ankle.position.y
     direction.subVectors(end, hip.position)
@@ -306,7 +311,7 @@ export function createPlayerBody(scene, prepared) {
         const stepOut = transition ? smoothstep(transition.t, side < 0 ? 0.14 : 0.53, side < 0 ? 0.53 : 0.97) : 0
         const lift = 0.086 * speed * sin(PI * swing) + 0.062 * sin(PI * stepOut)
         const tilt = 0.14 * speed * forward * sin(2 * PI * swing)
-        leg(limb, side, stride, lift, tilt, standing, height, resting)
+        leg(limb, side, stride, lift, tilt, standing, height, resting, state, facing)
       }
       // The grip sets the entire right arm, including the finger morphs.
       if (phoneAmount && limb === right) holdPhone(camera, phoneAmount)

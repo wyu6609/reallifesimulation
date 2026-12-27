@@ -4,6 +4,13 @@ import walls from './barriers.json' with {type: 'json'}
 export const windowPose = {x:-1.728, y:7.55, yaw:.166, pitch:.035}
 export const fridgePose = {x:.357, y:3.733, yaw:-2.154, pitch:-.116}
 export const bathEntryPose = {x:-.695, y:2.224, yaw:2.116, pitch:-.335}
+// Close-up links keep the guided tour and room menu at their normal eye lines.
+export const detailViews = new Map([
+  ['bath-header', {x:-.05, y:1.35, yaw:1.538, pitch:.42}],
+  ['counter', {x:-.38, y:6.38, yaw:-2.285, pitch:-.32}],
+  ['tub', {x:1.79, y:1.38, yaw:2.02, pitch:-.285}],
+  ['litter', {x:2.21, y:2.34, yaw:-1.48, pitch:-1.12}]
+])
 // The hall closet fronts are on x=.54, 60 cm in front of the bath jamb.
 export const bathJambX = 1.14
 
@@ -201,7 +208,9 @@ export function setup(canvas, stick, knob, wake, onTour) {
     const side=((bits>>3)&1)-((bits>>2)&1)+stickX
     const forward=(bits&1)-((bits>>1)&1)-stickY
     if (side || forward) {
-      const scale=1.92*dt/Math.max(1,Math.sqrt(side*side+forward*forward))
+      // Take shorter steps over the apron. Keep the tour and B1 at normal speed.
+      const crossing=obstacles===walls && pose.x>1.88 && pose.x<3 && pose.y<1.20
+      const scale=(crossing ? .78 : 1.92)*dt/Math.max(1,Math.sqrt(side*side+forward*forward))
       // The short substeps prevent clipping through thin doors. Resolve each
       // axis independently so glancing contact slides along the surface.
       const n=Math.max(1,Math.ceil(dt*1.92/.072))

@@ -5,6 +5,7 @@ import { createGarage } from './src/garage.js'
 import { advanceGait } from './src/navigation.js'
 import { createPlayerBody } from './src/player/body.js'
 import { createSound } from './src/sound.js'
+import { tubHeight, tubFootHeight } from './tub.js'
 
 const silentOutside = { windSpeed: 0, day: 0, dusk: 0, clouds: 0, rain: 0, snow: 0, fog: 0, night: 1 }
 const cat = { meow() {} }
@@ -135,8 +136,17 @@ export function createLevels(renderer, scene, camera, pose, wake, showLoading, o
     }
     const room = garage.active ? garage.scene : scene
     const firstPersonOnly = garage.active || pose.y > 4.94 || pose.x < -2.81
+    const rise = garage.active ? 0 : tubHeight(pose.x, pose.y)
+    state.floorHeight = rise
+    state.footHeight = !garage.active && pose.x > 1.6 && pose.x < 3.18 && pose.y < 1.48
+      ? tubFootHeight : null
     avatar = body(camera, state, time, dt, room, firstPersonOnly)
     if (!garage.active) {
+      // Solve the gait and phone grip on level ground before translating
+      // the entire rig. position() and body() reset these on each frame.
+      player.y += rise
+      camera.position.y = player.y
+      if (avatar.visible) avatar.position.y += rise
       skylight.intensity = 1.74 + (.43 - .22 * outside.clouds) * outside.day
       key.intensity = 1.12 + .18 * outside.dusk
     }

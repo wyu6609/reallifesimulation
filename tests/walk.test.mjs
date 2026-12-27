@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {setup, stops, fridgePose, windowPose, bathEntryPose, bathJambX} from '../walk.js'
+import {setup, stops, fridgePose, windowPose, bathEntryPose, bathJambX, detailViews} from '../walk.js'
 import walls from '../barriers.json' with {type:'json'}
+import {tubHeight, tubFootHeight} from '../tub.js'
 
 const handlers = {}
 const target = {
@@ -12,9 +13,47 @@ const target = {
 }
 globalThis.window=globalThis.document=target
 
-test('The fridge, window and bathroom entrance shortcuts clear the walls and furniture',()=>{
-  for(const {x,y} of [fridgePose,windowPose,bathEntryPose])
+test('The room and detail shortcuts clear the walls and furniture',()=>{
+  for(const {x,y} of [fridgePose,windowPose,bathEntryPose,...detailViews.values()])
     assert.ok(walls.every(([a,b,c,d])=>Math.max(a-x,x-c,b-y,y-d)>=.18))
+})
+
+test('Walk through the clear side of the tub and back, without crossing the curtain or taps',()=>{
+  const walk=setup(target,target,{style:{}},()=>{},()=>{})
+  function move(code,frames) {
+    handlers.keydown({code,preventDefault(){}})
+    for(let i=0;i<frames;i++)walk.update(1/60)
+    handlers.keyup({code})
+  }
+  for(const x of [2.08,2.45,2.79]){
+    Object.assign(walk.pose,{x,y:1.36,yaw:Math.PI})
+    move('KeyW',60)
+    assert.ok(walk.pose.y<.52 && walk.pose.y>=.30)
+    assert.equal(tubHeight(x,walk.pose.y),.136)
+    move('KeyS',60)
+    assert.ok(walk.pose.y>1.2)
+    assert.equal(tubHeight(x,walk.pose.y),0)
+  }
+  for(const x of [1.78,2.94]){
+    Object.assign(walk.pose,{x,y:1.36,yaw:Math.PI})
+    move('KeyW',60)
+    assert.ok(walk.pose.y>=1.06 && walk.pose.y<1.1)
+  }
+})
+
+test('The player steps over the lip without moving the camera up to the curtain rail',()=>{
+  for(const angle of [0,Math.PI/2,Math.PI]){
+    assert.equal(tubFootHeight(2.45,1.23,angle),0)
+    assert.equal(tubFootHeight(2.45,.84,angle),.465)
+    assert.equal(tubFootHeight(2.45,.49,angle),.136)
+  }
+  let last=0
+  for(let y=1.35;y>.30;y-=.01){
+    const height=tubHeight(2.45,y)
+    assert.ok(height>=last && height-last<.004 && height<=.136)
+    last=height
+  }
+  assert.equal(tubHeight(.37,.82),0)
 })
 
 test('A 60 cm recess separates the hall closets from the bathroom jamb and stays walkable',()=>{

@@ -5,7 +5,7 @@ import {createDesk} from './desk.js';
 import {createPortfolio} from './portfolio.js';
 import {Raycaster,Vector2} from 'three';
 import {createView} from './render.js';
-import {stops,setup,windowPose,fridgePose,bathEntryPose,bathJambX} from './walk.js';
+import {stops,setup,windowPose,fridgePose,bathEntryPose,bathJambX,detailViews} from './walk.js';
 import {createResident} from './resident.js';
 import {createPets} from './pets.js';
 import {createLevels} from './level.js';
@@ -212,6 +212,7 @@ async function init(){
   if(Number.isInteger(jump))jumpTo(jump);
   if(view==='fridge')Object.assign(motion.pose,fridgePose);
   if(view==='bath-entry')Object.assign(motion.pose,bathEntryPose);
+  if(detailViews.has(view))Object.assign(motion.pose,detailViews.get(view));
   if(view==='window')lookOutside();
   levels.update(0,.0167,render.tier,false,outside);
   loading('Lighting the rooms',90);

@@ -5,7 +5,7 @@ import {mirrorFrustum} from '../mirrors.js'
 
 test('Both mirrors project only the glass area, even from the side',()=>{
   const camera=new PerspectiveCamera()
-  for(const [x,left,right,bottom,top] of [[.444,3.539,3.895,.499,1.945],[3.152,.95,2.09,1.015,2.065]]) {
+  for(const [x,left,right,bottom,top] of [[.444,3.539,3.895,.499,1.945],[3.718,.95,2.09,1.015,2.065]]) {
     const box=new Box3(new Vector3(x,bottom,-right),new Vector3(x,top,-left))
     const eye=new Vector3(x-.62,1.575,-right-.2)
     assert.equal(mirrorFrustum(camera,box,eye),true)
