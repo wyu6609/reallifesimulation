@@ -20,17 +20,18 @@ test('The room and detail shortcuts clear the walls and furniture',()=>{
 
 const livingWindow=walls.find(([left,y,right])=>left<0 && right<0 && y===8.42)
 
-test('The living wall follows the upper cabinets and the sofa and cat trees move with it',()=>{
-  const rangeWall=walls.find(([x,y,,end])=>x<0 && y===2.32 && end===5.17)
-  const cabinetFace=rangeWall[2]+.34
-  const side=walls.find(([x,y,,end])=>x<0 && y===5.17 && end===8.54)
-  assert.ok(Math.abs(side[2]-cabinetFace)<1e-6)
+test('The range, sofa and both cat trees share one wall all the way to the window',()=>{
+  const side=walls.find(([x,y,,end])=>x<0 && y===2.32 && end===8.54)
+  const bar=walls.find(([x,y,,end])=>x<0 && y===4.47 && end===5.1)
+  assert.ok(side && bar)
+  assert.equal(side[2],bar[0])
   assert.equal(livingWindow[0],side[2])
-  const seating=walls.filter(([x,y,,end])=>x<side[2]+.04 && y>5.17 && end<8.42)
+  const seating=walls.filter(([x,y,,end])=>x<side[2]+.04 && y>bar[3] && end<8.42)
   assert.equal(seating.length,3)
   const [near,sofa,far]=seating.sort((a,b)=>a[1]-b[1])
   assert.ok(seating.every(([left,,right])=>left>=side[2] && right>left))
-  assert.ok(near[3]<=sofa[1] && sofa[3]<=far[1]+.01)
+  assert.ok(near[1]-bar[3]<.05 && near[3]<=sofa[1] && sofa[3]<=far[1])
+  assert.ok(far[3]<livingWindow[1],'the window tower clears the glass')
   const walk=setup(target,target,{style:{}},()=>{},()=>{})
   Object.assign(walk.pose,{x:-2,y:(sofa[1]+sofa[3])/2,yaw:-Math.PI/2})
   handlers.keydown({code:'KeyW',preventDefault(){}})

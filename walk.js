@@ -1,14 +1,14 @@
 // The web camera uses Blender's floor coordinates. Yaw turns right from +Y.
 import walls from './barriers.json' with {type: 'json'}
 
-export const windowPose = {x:-2.218, y:7.55, yaw:.166, pitch:.035}
+export const windowPose = {x:-2.388, y:7.55, yaw:.166, pitch:.035}
 export const fridgePose = {x:.357, y:3.733, yaw:-2.154, pitch:-.116}
 export const bathEntryPose = {x:-.695, y:2.224, yaw:2.116, pitch:-.335}
 // Close-up links keep the guided tour and room menu at their normal eye lines.
 export const detailViews = new Map([
   ['bath-header', {x:-.05, y:1.35, yaw:1.538, pitch:.42}],
   ['hall', {x:.119, y:.615, yaw:.035, pitch:.002}],
-  ['sofa', {x:.31, y:6.30, yaw:-1.463, pitch:-.195}],
+  ['sofa', {x:.31, y:6.95, yaw:-1.618, pitch:-.195}],
   ['lounge', {x:-2.0364, y:3.1394, yaw:-.62117, pitch:-.05727}],
   ['counter', {x:-1.61, y:6.31, yaw:-2.21, pitch:-.32}],
   ['tub', {x:1.79, y:1.38, yaw:2.02, pitch:-.285}],
@@ -21,7 +21,7 @@ export const stops = [
   { name: 'Entry',          x: .06,   y: .52,   yaw: -.05,  pitch: -.065 },
   { name: 'Bathroom',       x: .372,  y: 1.36,  yaw: 1.539, pitch: -.18 },
   { name: 'Kitchen',        x: -1.546, y: 3.39, yaw: -1.493,pitch: -.119 },
-  { name: 'Living room',    x: .234,  y: 5.512, yaw: -.91,  pitch: -.159 },
+  { name: 'Living room',    x: .234,  y: 5.512, yaw: -.985, pitch: -.159 },
   { name: 'Bedroom',        x: 1.735, y: 5.132, yaw: .070,  pitch: -.180 },
   { name: 'Walk-in closet', x: 3.04,  y: 5.056, yaw: 3.157, pitch: -.166 },
   { name: "Standing desk", x: 2.448, y: 6.25, yaw: -.953, pitch: -.319 },
