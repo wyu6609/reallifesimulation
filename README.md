@@ -9,6 +9,8 @@ A first-person apartment walkthrough with a guided tour, four cats and an intera
 - Drag to look. Walk with WASD or use the touch joystick. Arrow keys turn the camera.
 - Start the tour to look inside the bathroom on the right first. Walk or drag to take over.
 - Choose a room at the top left. Tap the companion or a cat to get a reaction.
+- In the [hallway](https://wyu6609.github.io/reallifesimulation/?view=hallway), tap the vented door beside the mirror or face it and press **F**. Step back to give the door room to swing. Tap the [washer and dryer](https://wyu6609.github.io/reallifesimulation/?view=laundry) to close it.
+- Look closer at the [fridge magnets](https://wyu6609.github.io/reallifesimulation/?view=magnets) and [coffee station](https://wyu6609.github.io/reallifesimulation/?view=coffee).
 - Tap the temperature and choose **Look outside** to [visit the living room window](https://wyu6609.github.io/reallifesimulation/?view=window). The building lights and night sky are drawn directly on the glass with the apartment shader.
 - [Open-Meteo](https://open-meteo.com/) supplies Jersey City conditions every 15 minutes. The weather panel refreshes independently of the view and uses no device location.
 - At the living room desk, Shadow sleeps in the top sling and Snowball hops down from the lower one for a stroll.

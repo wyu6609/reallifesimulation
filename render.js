@@ -2,6 +2,7 @@ import {createMirror} from './mirrors.js';
 import {bathJambX} from './walk.js';
 import {tubHeight} from './tub.js';
 import modelUrl from './home.bin.gz?url';
+import magnetUrl from './src/kitchen/magnets.webp';
 import * as T from 'three';
 import {gunzipSync} from 'fflate';
 import groups from './groups.json';
@@ -50,12 +51,14 @@ attribute vec3 surface;
 varying vec3 world, tint, N;
 flat varying vec3 style;
 void main(){
-  world=position; tint=baked*baked*2.25; N=normal;
+  world=(modelMatrix*vec4(position,1.)).xyz;
+  tint=baked*baked*2.25; N=mat3(modelMatrix)*normal;
   style=vec3(surface.xy/255.,surface.z);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`;
 const fragmentShader=`
 uniform sampler2D grain;
+uniform sampler2D magnets;
 
 varying vec3 world, tint, N;
 flat varying vec3 style;
@@ -98,6 +101,39 @@ void main(){
     float speckle=texture2D(grain,uv*.74).r;
     float detail=texture2D(grain,uv*.271).g;
     color*=.24+speckle*.91+detail*.62;
+  } else if(style.z==6. || style.z==7.){
+    // Project the illustrated souvenirs onto their individual raised faces.
+    // The freezer faces +Y in the original Blender coordinates.
+    vec2 uv=vec2((-1.0495-world.x)/.789,(world.y-1.16)/.572);
+    vec4 art=texture2D(magnets,uv);
+    vec3 base=style.z==6.?vec3(.29,.25,.21):color;
+    color=mix(base,(style.z==6.?color:vec3(.85))*art.rgb,art.a);
+  } else if(style.z==8.){
+    float brushed=texture2D(grain,world.xy*vec2(.019,1.65)).g;
+    float sheen=1.-smoothstep(.0,.51,abs(R.y-.12));
+    color*=.92+.13*brushed;
+    color+=vec3(.073,.077,.115)*sheen*sheen;
+  } else if(style.z==9.){
+    // Shallow horizontal ridges in the tile behind the light bars.
+    vec2 uv=vec2((world.x+world.z)*.11,world.y*.91);
+    color*=.935+.13*texture2D(grain,uv).g;
+  } else if(style.z==10.){
+    // Black and white speckled stone with a narrow reflected light strip.
+    vec2 uv=world.xz+world.yy;
+    vec2 chips=texture2D(grain,uv*.361).rg;
+    float flecks=texture2D(grain,uv*.162).g;
+    float stone=dot(chips,vec2(.67,.33))+.32*(flecks-.5);
+    color*=.28+1.44*smoothstep(.27,.70,stone);
+    if(n.y>.96 && R.y>.1){
+      vec2 hit=world.xz+R.xz*((1.422-world.y)/R.y);
+      float pantry=abs(hit.y+2.578)+max(0.,abs(hit.x+2.323)-.467);
+      float side=abs(hit.x+2.86933)+max(0.,min(abs(hit.y+2.921)-.168,abs(hit.y+4.29)-.32));
+      color+=vec3(.37,.36,.34)*(1.-smoothstep(.008,.063,min(pantry,side)))*(.55+chips.r);
+    }
+  } else if(style.z==11.){
+    float stripe=smoothstep(.59,.99,sin(8.*R.x+1.4*R.z));
+    color*=.63+.52*stripe;
+    color+=vec3(.12)*smoothstep(.89,1.,cos(13.*R.x+R.y*.3));
   } else if(style.z==3.){
     // Night view from the glass. Project two depths so the neighboring facade
     // moves against the distant high-rises as the visitor approaches the sill.
@@ -152,9 +188,35 @@ export async function createView(canvas) {
   const grain=new T.DataTexture(noise,512,512);
   grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.generateMipmaps=true;
   grain.magFilter=T.LinearFilter;grain.minFilter=T.LinearMipMapLinearFilter;grain.needsUpdate=true;
-  const u={grain:{value:grain}};
+  const u={grain:{value:grain},magnets:{value:null}};
   const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,side:T.DoubleSide});
-  const sets=await unpack(scene,mat);
+  // A missing souvenir texture must not prevent the apartment from opening.
+  const [sets,prints]=await Promise.all([
+    unpack(scene,mat),new T.TextureLoader().loadAsync(magnetUrl).catch(()=>null)
+  ]);
+  if(prints){
+    prints.colorSpace=T.SRGBColorSpace;
+    u.magnets.value=prints;
+  }
+  // Keep the kettle's transparent pot separate from the opaque room batch.
+  const carafe=sets[15];
+  carafe.material=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,vertexShader,
+    fragmentShader:`
+      varying vec3 world,N;
+      void main(){
+        vec3 v=normalize(cameraPosition-world);
+        float edge=pow(1.-clamp(dot(normalize(N),v),0.,1.),2.);
+        float water=1.-smoothstep(1.062,1.064,world.y);
+        vec3 c=mix(vec3(.96,.98,1.),vec3(.66,.83,.84),water);
+        gl_FragColor=vec4(c,.093+.18*water+.56*edge);
+      }`
+  });
+  const laundryDoor=sets[16];
+  laundryDoor.position.set(.495,0,-2.137);
+  laundryDoor.geometry.translate(-.495,0,2.137);
+  laundryDoor.matrixAutoUpdate=true;
+  laundryDoor.updateMatrixWorld();
   const vanity=createMirror(sets[13]),hall=createMirror(sets[14]);
   const glass=sets[13].geometry.boundingBox;
   const projection=new T.Matrix4(),frustum=new T.Frustum();
@@ -188,6 +250,7 @@ export async function createView(canvas) {
     const throughDoor=inBath||(y-t*(glass.max.z+y)<1.85&&y-t*(glass.min.z+y)>.93);
     sets[6].visible=bathroom;
     sets[7].visible=preload||(!inBed&&!inBath)||inBed&&y<6.2;
+    carafe.visible=sets[7].visible;
     sets[8].visible=preload||!inBath;
     sets[10].visible=sets[11].visible=sets[5].visible=preload||!inBath;
     // Keep both panes hidden during the reflection passes to avoid recursion.
@@ -203,5 +266,5 @@ export async function createView(canvas) {
     renderer.render(scene,camera);
   }
   resize();
-  return {draw,resize,setPolicy,observe,scene,renderer,camera,get tier(){return tier}};
+  return {draw,resize,setPolicy,observe,scene,renderer,camera,laundryDoor,get tier(){return tier}};
 }

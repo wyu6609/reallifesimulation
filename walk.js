@@ -15,6 +15,11 @@ export const detailViews = new Map([
   ['sink', {x:-1.612, y:3.35, yaw:-.22, pitch:-.44}],
   ['doors', {x:2.19, y:6.56, yaw:3.185, pitch:-.231}],
   ['counter', {x:-1.445, y:6.42, yaw:-2.901, pitch:-.32}],
+  ['hallway', {x:-.737, y:3.82, yaw:2.126, pitch:-.276}],
+  ['laundry', {x:-.729, y:2.85, yaw:1.80, pitch:-.328}],
+  ['magnets', {x:-1.444, y:3.944, yaw:Math.PI, pitch:-.17}],
+  ['coffee', {x:-2.132, y:3.30, yaw:Math.PI, pitch:-.615}],
+  ['breakfast', {x:-1.857, y:3.969, yaw:-3.095, pitch:-.287}],
   ['tub', {x:1.79, y:1.38, yaw:2.02, pitch:-.285}],
   ['litter', {x:2.21, y:2.34, yaw:-1.48, pitch:-1.12}]
 ])
@@ -119,13 +124,6 @@ function curve(i, j, t) {
 
 const radius = .18
 let obstacles=walls
-function blocked(x,y) {
-  for (let i=0; i<obstacles.length; ++i) {
-    const w = obstacles[i]
-    if (x>w[0]-radius && x<w[2]+radius && y>w[1]-radius && y<w[3]+radius) return true
-  }
-  return false
-}
 
 const codes = {
   KeyW:1, KeyS:2, KeyA:4, KeyD:8,
@@ -136,6 +134,15 @@ function clampPitch(value) {
 }
 
 export function setup(canvas, stick, knob, wake, onTour) {
+  let doorBlocker
+  function blocked(x,y) {
+    if(obstacles===walls && doorBlocker?.(x,y)) return true
+    for (let i=0; i<obstacles.length; ++i) {
+      const w = obstacles[i]
+      if (x>w[0]-radius && x<w[2]+radius && y>w[1]-radius && y<w[3]+radius) return true
+    }
+    return false
+  }
   const pose = {x:0,y:0,yaw:0,pitch:0}
   function place(s) {
     pose.x=s.x
@@ -298,5 +305,8 @@ export function setup(canvas, stick, knob, wake, onTour) {
     stick.addEventListener(type, e => { if (e.pointerId===stickID) resetStick() })
   }
 
-  return {pose,update,jump,tour,stop,clear,setBounds(rects){clear();stop();obstacles=rects||walls}}
+  return {pose,update,jump,tour,stop,clear,
+    setDoorBlocker(test){doorBlocker=test},
+    setBounds(rects){clear();stop();obstacles=rects||walls}
+  }
 }

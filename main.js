@@ -10,6 +10,7 @@ import {stops,setup,windowPose,fridgePose,bathEntryPose,bathJambX,detailViews} f
 import {createResident} from './resident.js';
 import {createPets} from './pets.js';
 import {createLevels} from './level.js';
+import {createLaundry} from './src/laundry.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('view'),load=$('load'),nav=$('navigation'),options=$('settings'),action=$('garageAction');
@@ -45,20 +46,27 @@ async function init(){
     if(!prepared||busy||document.hidden||nav.open||options.open||outdoors.open)return;
     busy=true;requestAnimationFrame(frame);
   }
+  const laundry=createLaundry(scene,render.laundryDoor,matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const actionLabel=action.querySelector('span');
+  function toggleLaundry(){
+    toast(laundry.toggle(motion.pose));
+    dirty=true;
+    wake();
+  }
   const triangle=$('playIcon').getAttribute('d');
   function tourState(state){
     playing=state;
     $('tour').querySelector('span').textContent=playing?'End tour':'Start tour';
     $('playIcon').setAttribute('d',playing?'M2 2H16V16H2Z':triangle);
-    if(playing)$('hint').hidden=true;
+    if(playing){laundry.reset();$('hint').hidden=true}
   }
   const motion=setup(canvas,$('stick'),$('knob'),wake,tourState);
+  motion.setDoorBlocker(laundry.blocked);
   const levels=createLevels(renderer,scene,camera,motion.pose,wake,loading,(down,rects)=>{
     motion.setBounds(rects);
     camera.near=down?.035:.028;camera.updateProjectionMatrix();
     $('tour').hidden=down;
     $('computer').hidden=down;
-    action.querySelector('span').textContent=down?'Return upstairs':'Enter B1 garage';
     action.querySelector('kbd').textContent=down?'G':'F';
     roomID=-1;last=0;dirty=true;
     canvas.focus();
@@ -109,7 +117,12 @@ async function init(){
     const animate=levels.update(clock,dt,render.tier,moving,outside);
     const at=roomAt(p);
     if(at!==roomID){roomID=at;$('room').textContent=at===stops.length?'B1 garage':stops[at].name}
-    const hide=!(levels.active||nearDoor()&&!playing);
+    const swinging=!levels.active&&laundry.update(dt);
+    let label='';
+    if(levels.active)label='Return upstairs';
+    else if(!playing&&!portfolio.active)label=nearDoor()?'Enter B1 garage':laundry.prompt(p);
+    if(label&&actionLabel.textContent!==label)actionLabel.textContent=label;
+    const hide=!label;
     if(action.hidden!==hide)action.hidden=hide;
     if(levels.active){
       levels.draw();portfolio.project();wake();return;
@@ -118,14 +131,15 @@ async function init(){
     const active=resident.update(clock,dt,camera,render.tier<2);
     studio.update(clock,dt,camera,render.tier<2);
     const live=pets.update(clock,dt,camera,render.tier<2);
-    render.draw(p,dirty,animate||portfolio.animating);dirty=false;
+    render.draw(p,dirty,animate||swinging||portfolio.animating);dirty=false;
     portfolio.project();
-    if(moving||animate||portfolio.animating||(pets.moving&&!portfolio.active))wake();
+    if(moving||animate||swinging||portfolio.animating||(pets.moving&&!portfolio.active))wake();
     else if(!portfolio.active&&(deskLive||active||live))idleTimer=setTimeout(wake,render.tier<2?45:27);
     else last=0;
   }
-  function goDown(){if(levels.active||levels.busy)return;motion.stop();motion.clear();levels.enter()}
+  function goDown(){if(levels.active||levels.busy)return;laundry.reset();motion.stop();motion.clear();levels.enter()}
   function jumpTo(index){
+    laundry.reset();
     motion.jump(index);
     // Step back on portrait screens so both hammock rims fit beside the PC.
     if(index===8 && camera.aspect<.86)
@@ -135,7 +149,7 @@ async function init(){
     if(levels.busy)return;
     if(outdoors.open)outdoors.close();
     if(levels.active)levels.leave();
-    motion.jump(3);
+    jumpTo(3);
     Object.assign(motion.pose,windowPose);
     canvas.focus();
   }
@@ -175,7 +189,13 @@ async function init(){
     d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});
   }
   $('tour').onclick=()=>{if(playing)motion.stop();else motion.tour();canvas.focus()};
-  action.onclick=()=>levels.active?levels.leave():goDown();
+  function nearbyAction(){
+    if(playing||portfolio.active||levels.busy)return;
+    if(levels.active)levels.leave();
+    else if(nearDoor())goDown();
+    else if(laundry.prompt(motion.pose))toggleLaundry();
+  }
+  action.onclick=()=>{nearbyAction();canvas.focus()};
   const quality=$('quality').querySelectorAll('button');
   const notes={Auto:'Adjusts resolution as you walk.',Eco:'Reduces GPU load and battery use.',High:'Uses a higher resolution for sharper details.'};
   for(const b of quality)b.onclick=()=>{
@@ -197,6 +217,7 @@ async function init(){
     point.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
     ray.setFromCamera(point,camera);
     if(levels.active)toast(levels.tap(ray));
+    else if(!playing&&laundry.hit(motion.pose,ray))toggleLaundry();
     else if(pets.tap(ray))levels.meow();
     else if(!portfolio.tap(ray))resident.tap(ray);
     wake();
@@ -206,7 +227,8 @@ async function init(){
     if(nav.open||options.open||outdoors.open||portfolio.active||e.repeat||levels.busy)return;
     if(e.key==='?')open(options);
     if(e.key==='Escape'&&playing)motion.stop();
-    if(e.code==='KeyF'&&!playing&&!levels.active&&nearDoor())goDown();
+    if(e.code==='KeyF'&&!levels.active&&!e.ctrlKey&&!e.metaKey&&!e.altKey)nearbyAction();
+    if(e.code==='KeyR'&&!levels.active&&!e.ctrlKey&&!e.metaKey&&!e.altKey)laundry.reset();
     if((e.code==='KeyG'||e.code==='KeyR')&&levels.active)levels.leave();
   });
   document.addEventListener('visibilitychange',()=>{last=0;if(!document.hidden)refreshWeather();wake()});
@@ -218,6 +240,7 @@ async function init(){
   if(view==='fridge')Object.assign(motion.pose,fridgePose);
   if(view==='bath-entry')Object.assign(motion.pose,bathEntryPose);
   if(detailViews.has(view))Object.assign(motion.pose,detailViews.get(view));
+  if(view==='laundry')laundry.reset(true);
   if(view==='window')lookOutside();
   levels.update(0,.0167,render.tier,false,outside);
   loading('Lighting the rooms',90);
