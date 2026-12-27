@@ -1,4 +1,3 @@
-import {createExterior} from './exterior.js';
 import {createMirror} from './mirrors.js';
 import modelUrl from './home.bin.gz?url';
 import * as T from 'three';
@@ -44,8 +43,6 @@ async function unpack(scene, material) {
 }
 
 const vertexShader=`
-uniform vec3 sun;
-uniform float overcast;
 attribute vec3 baked;
 attribute vec3 surface;
 varying vec3 world, tint, N;
@@ -53,15 +50,6 @@ flat varying vec3 style;
 void main(){
   world=position; tint=baked*baked*2.25; N=normal;
   style=vec3(surface.xy/255.,surface.z);
-  // Preserve the baked indoor lighting. Modulate just the diffuse light
-  // reaching in from the two openings, with less spill behind the drapes.
-  float living=1.-step(.78,world.x);
-  float room=mix(2.74,-2.115,living);
-  float distanceToPane=abs(world.x-room);
-  float bounce=smoothstep(4.64,8.49,-world.z)*(1.-smoothstep(.41,2.39,distanceToPane));
-  bounce*=mix(.39,1.,living)*(.68+.32*max(0.,-N.z));
-  vec3 daylight=mix(vec3(.47,.64,.84),vec3(.23,.32,.43),overcast);
-  tint*=1.+bounce*(daylight*sun.x+vec3(.37,.14,.07)*sun.y);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`;
 const fragmentShader=`
@@ -108,6 +96,34 @@ void main(){
     float speckle=texture2D(grain,uv*.74).r;
     float detail=texture2D(grain,uv*.271).g;
     color*=.24+speckle*.91+detail*.62;
+  } else if(style.z==3.){
+    // Night view from the glass. Project two depths so the neighboring facade
+    // moves against the distant high-rises as the visitor approaches the sill.
+    vec3 D=-V;
+    float depth=max(.075,-D.z);
+    vec2 farCity=cameraPosition.xy+D.xy*(49.+cameraPosition.z)/depth;
+    vec2 block=vec2(floor(farCity.x/10.),0.);
+    float high=rand(block+3.)*27.+3.;
+    vec3 sky=mix(vec3(.081,.115,.154),vec3(.013,.030,.052),smoothstep(-.10,.75,D.y));
+    vec2 windows=farCity/vec2(1.34,2.15);
+    vec2 cell=fract(windows);
+    if(farCity.y<high){
+      sky=vec3(.009,.017,.028)+rand(block)*.009;
+      if(cell.x>.18&&cell.x<.77&&cell.y>.19&&cell.y<.67&&rand(floor(windows))>.68)
+        sky+=mix(vec3(.32,.42,.48),vec3(.95,.69,.38),rand(floor(windows)+45.))*.76;
+    }
+    vec2 nearCity=cameraPosition.xy+D.xy*(25.+cameraPosition.z)/depth;
+    float row=fract((nearCity.y+14.)/2.65);
+    float bay=fract(nearCity.x/2.52);
+    if(nearCity.x<3.4&&nearCity.x>-33.&&nearCity.y<5.8){
+      sky=vec3(.041,.053,.062);
+      if(row>.35&&row<.91){
+        sky=vec3(.005,.012,.019)+vec3(.014,.027,.038)*rand(floor(nearCity/vec2(2.52,2.65)));
+        if(bay<.048)sky*=.32;
+        if(row>.81&&row<.84&&abs(bay-.5)<.16)sky+=vec3(.12,.18,.22);
+      }
+    }
+    color=sky*.81+vec3(.013,.021,.029)+vec3(.026,.023,.021)*glancing;
   }
   if(metal>.04){
     float band=smoothstep(.27,.37,R.y)-smoothstep(.39,.54,R.y);
@@ -127,19 +143,16 @@ export async function createView(canvas) {
   const mobile=matchMedia('(pointer:coarse)').matches;
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'default',stencil:false});
   renderer.setClearColor(0x211c2a);
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.028,255);
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.028,78);
   let seed=451239;
   const noise=new Uint8Array(512*512*4);
   for(let i=0;i<noise.length;i++){seed=Math.imul(seed,1664525)+1013904223|0;noise[i]=seed>>>24}
   const grain=new T.DataTexture(noise,512,512);
   grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.generateMipmaps=true;
   grain.magFilter=T.LinearFilter;grain.minFilter=T.LinearMipMapLinearFilter;grain.needsUpdate=true;
-  const sun=new T.Vector3(0,0,1);
-  const u={grain:{value:grain},sun:{value:sun},overcast:{value:0}};
+  const u={grain:{value:grain}};
   const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,side:T.DoubleSide});
   const sets=await unpack(scene,mat);
-  const exterior=createExterior(sets[5],grain,sun);
-  scene.add(exterior.windows);
   const vanity=createMirror(sets[13]),hall=createMirror(sets[14]);
   const projection=new T.Matrix4(),frustum=new T.Frustum();
   const tiers=mobile?[270000,475000,760000,1070000]:[485000,880000,1470000,2270000];
@@ -161,7 +174,7 @@ export async function createView(canvas) {
     if(next!==tier){tier=next;resize()}
   }
   function setPolicy(s){policy=s;tier=s==='Eco'?0:s==='High'?3:2;resize()}
-  function draw(p,outside,seconds,preload=false,animate=false){
+  function draw(p,preload=false,animate=false){
     const {x,y,yaw,pitch}=p;
     camera.position.set(x,1.575,-y);
     camera.rotation.set(pitch,-yaw,0,'YXZ');
@@ -176,19 +189,15 @@ export async function createView(canvas) {
     sets[10].visible=sets[11].visible=sets[5].visible=preload||!inBath;
     // Keep both panes hidden during the reflection passes to avoid recursion.
     sets[13].visible=sets[14].visible=false;
-    camera.updateMatrixWorld();
-    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-    sun.set(outside.day,outside.dusk,outside.night);
-    u.overcast.value=outside.clouds;
-    const delay=exterior.update(outside,seconds,tier,frustum,inBed,renderer,scene,camera.position,preload);
     if(bathroom||(!inBed&&x<.444)){
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       const dirty=preload||animate;
       const bathVisible=vanity.draw(renderer,scene,camera,frustum,bathroom&&throughDoor,dirty);
       const hallVisible=hall.draw(renderer,scene,camera,frustum,!inBed&&!inBath&&y<6.8,dirty);
       sets[13].visible=bathVisible;sets[14].visible=hallVisible;
     }
     renderer.render(scene,camera);
-    return delay;
   }
   resize();
   return {draw,resize,setPolicy,observe,scene,renderer,camera,get tier(){return tier}};

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {setup, stops} from '../walk.js'
+import {setup, stops, fridgePose, windowPose} from '../walk.js'
 import walls from '../barriers.json' with {type:'json'}
 
 const handlers = {}
@@ -11,6 +11,24 @@ const target = {
   getBoundingClientRect:()=>({left:0,top:0,width:100,height:100})
 }
 globalThis.window=globalThis.document=target
+
+test('The fridge and window shortcuts clear the walls and furniture',()=>{
+  for(const {x,y} of [fridgePose,windowPose])
+    assert.ok(walls.every(([a,b,c,d])=>Math.max(a-x,x-c,b-y,y-d)>=.18))
+})
+
+test('The hall wall blocks the side of the refrigerator and leaves the kitchen aisle open',()=>{
+  const walk=setup(target,target,{style:{}},()=>{},()=>{})
+  // Approach from the hall in the last few centimetres of the return.
+  Object.assign(walk.pose,{x:-.4,y:2.925,yaw:-Math.PI/2})
+  handlers.keydown({code:'KeyW',preventDefault(){}})
+  for(let i=0;i<6;i++)walk.update(.1)
+  assert.ok(walk.pose.x>=-.74 && walk.pose.x<-.665)
+  Object.assign(walk.pose,{x:-.4,y:3.4})
+  for(let i=0;i<6;i++)walk.update(.1)
+  handlers.keyup({code:'KeyW'})
+  assert.ok(walk.pose.x< -1.5)
+})
 
 test('The tour starts at the entry, turns right, and visits every stop outside the obstacles',()=>{
   let running=false

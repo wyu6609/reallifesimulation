@@ -44,7 +44,7 @@ export function createConditions() {
     text.textContent=title
     wind.textContent=value?'Wind '+Math.round(w.windSpeed*2.237)+' mph · '+Math.round(w.clouds*100)+'% cloud cover':''
     stamp.textContent=w.timestamp?(stale?'Last known conditions':'Conditions')+' at '+local.format(w.timestamp):
-      w.source==='loading'?'Getting current conditions':'Showing local daylight only'
+      w.source==='loading'?'Getting current conditions':'Will retry automatically'
     button.title='Jersey City · '+title+(stale?' (last known)':'')
     button.setAttribute('aria-label',button.title+' · Weather details')
   }

@@ -5,7 +5,7 @@ import {createDesk} from './desk.js';
 import {createPortfolio} from './portfolio.js';
 import {Raycaster,Vector2} from 'three';
 import {createView} from './render.js';
-import {stops,setup,windowPose} from './walk.js';
+import {stops,setup,windowPose,fridgePose} from './walk.js';
 import {createResident} from './resident.js';
 import {createPets} from './pets.js';
 import {createLevels} from './level.js';
@@ -26,14 +26,16 @@ function toast(message){
 }
 async function init(){
   const present=createConditions();
-  const getWeather=createWeather(()=>{
-    present(getWeather());
-    dirty=true;
-    wake();
-  });
+  // Weather refreshes on its own timer, independently of WebGL frames.
+  const getWeather=createWeather(refreshWeather);
+  let outside;
+  function refreshWeather(){
+    outside=getWeather();
+    present(outside);
+  }
   let busy=false,playing=false,continuous=false,last=0,roomID=-1,clock=0,idleTimer=0,dirty=true;
   let prepared=false;
-  present(getWeather());
+  refreshWeather();
   const render=await createView(canvas);
   const {scene,renderer,camera}=render;
   const ray=new Raycaster(),point=new Vector2();
@@ -99,8 +101,6 @@ async function init(){
     if(sampling||continuous)render.observe(sampling&&continuous?elapsed:0);
     continuous=sampling;
     portfolio.update(dt,playing);
-    const outside=getWeather();
-    present(outside);
     const animate=levels.update(clock,dt,render.tier,moving,outside);
     const at=roomAt(p);
     if(at!==roomID){roomID=at;$('room').textContent=at===stops.length?'B1 garage':stops[at].name}
@@ -113,14 +113,11 @@ async function init(){
     const active=resident.update(clock,dt,camera,render.tier<2);
     studio.update(clock,dt,camera,render.tier<2);
     const live=pets.update(clock,dt,camera,render.tier<2);
-    const delay=render.draw(p,outside,time*.001,dirty,animate||portfolio.animating);dirty=false;
+    render.draw(p,dirty,animate||portfolio.animating);dirty=false;
     portfolio.project();
     if(moving||animate||portfolio.animating||(pets.moving&&!portfolio.active))wake();
     else if(!portfolio.active&&(deskLive||active||live))idleTimer=setTimeout(wake,render.tier<2?45:27);
-    else {
-      last=0;
-      if(!portfolio.active && delay)idleTimer=setTimeout(wake,delay);
-    }
+    else last=0;
   }
   function goDown(){if(levels.active||levels.busy)return;motion.stop();motion.clear();levels.enter()}
   function jumpTo(index){
@@ -165,7 +162,7 @@ async function init(){
   function open(dialog){if(levels.busy)return;motion.clear();last=0;dialog.showModal()}
   $('rooms').onclick=()=>{buttons.forEach((b,i)=>b.setAttribute('aria-current',String(i===roomID)));open(nav)};
   $('options').onclick=()=>open(options);
-  $('conditions').onclick=()=>{present(getWeather());open(outdoors)};
+  $('conditions').onclick=()=>{refreshWeather();open(outdoors)};
   $('lookOutside').onclick=lookOutside;
   for(const d of [nav,options,outdoors]){
     d.querySelector('button').onclick=()=>d.close();
@@ -207,14 +204,15 @@ async function init(){
     if(e.code==='KeyF'&&!playing&&!levels.active&&nearDoor())goDown();
     if((e.code==='KeyG'||e.code==='KeyR')&&levels.active)levels.leave();
   });
-  document.addEventListener('visibilitychange',()=>{last=0;wake()});
+  document.addEventListener('visibilitychange',()=>{last=0;if(!document.hidden)refreshWeather();wake()});
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();motion.clear()});
   canvas.addEventListener('webglcontextrestored',()=>{render.resize();dirty=true;wake()});
   const view=params.get('view');
   const jump=({bathroom:1,kitchen:2,living:3,bedroom:4,closet:5,studio:6,desk:6,foyer:7,entrance:7,computer:8,pc:8})[view];
   if(Number.isInteger(jump))jumpTo(jump);
+  if(view==='fridge')Object.assign(motion.pose,fridgePose);
   if(view==='window')lookOutside();
-  levels.update(0,.0167,render.tier,false,getWeather());
+  levels.update(0,.0167,render.tier,false,outside);
   loading('Lighting the rooms',90);
   if(renderer.extensions.has('KHR_parallel_shader_compile'))await renderer.compileAsync(scene,camera);
   else renderer.compile(scene,camera);

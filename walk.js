@@ -1,7 +1,8 @@
 // The web camera uses Blender's floor coordinates. Yaw turns right from +Y.
 import walls from './barriers.json' with {type: 'json'}
 
-export const windowPose = {x:-1.728, y:7.55, yaw:.166, pitch:-.318}
+export const windowPose = {x:-1.728, y:7.55, yaw:.166, pitch:.035}
+export const fridgePose = {x:.357, y:3.733, yaw:-2.154, pitch:-.116}
 
 export const stops = [
   { name: 'Entry',          x: -.286, y: .385,  yaw: .106,  pitch: -.094 },
