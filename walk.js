@@ -20,6 +20,7 @@ export const detailViews = new Map([
   ['island', {x:-.07, y:6.102, yaw:-2.5525, pitch:-.057}],
   ['counter', {x:-.618, y:6.21, yaw:-2.447, pitch:-.43}],
   ['ceiling', {x:-2.154, y:7.743, yaw:-3.09591, pitch:.21614}],
+  ['doorway', {x:2.491, y:6.547, yaw:-2.1434, pitch:.176}],
   ['zoomies', {x:.525, y:6.235, yaw:-1.50, pitch:-.372}],
   ['play', {x:.412, y:6.707, yaw:-1.73, pitch:-.47}],
   ['bed', {x:2.098, y:5.495, yaw:.626, pitch:-.58}],

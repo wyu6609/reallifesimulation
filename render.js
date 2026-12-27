@@ -1,5 +1,6 @@
 import {createMirror} from './mirrors.js';
 import {bathJambX} from './walk.js';
+import {kitchenVisibleFromBedroom} from './floorPlan.js';
 import {tubHeight} from './tub.js';
 import modelUrl from './home.bin.gz?url';
 import magnetUrl from './src/kitchen/magnets.webp';
@@ -179,8 +180,9 @@ export async function createView(canvas) {
     prints.colorSpace=T.SRGBColorSpace;
     u.magnets.value=prints;
   }
+  const kitchen=sets[7],carafe=sets[15];
+  kitchen.geometry.computeBoundingBox();
   // Keep the kettle's transparent pot separate from the opaque room batch.
-  const carafe=sets[15];
   carafe.material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,vertexShader,
     fragmentShader:`
@@ -226,19 +228,22 @@ export async function createView(canvas) {
     camera.rotation.set(pitch,-yaw,0,'YXZ');
     const inBath=x>bathJambX&&y<2.96, inBed=x>.78&&y>3;
     const bathroom=preload||inBath||(!inBed&&y<4.25);
+    const checkMirrors=bathroom||(!inBed&&x<.444);
+    if(inBed||checkMirrors){
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    }
     // Project the baked vanity mirror onto the centre of the recessed jamb.
     const t=(bathJambX+.066-x)/Math.max(.01,glass.min.x-x);
     const throughDoor=inBath||(y-t*(glass.max.z+y)<1.85&&y-t*(glass.min.z+y)>.93);
     sets[6].visible=bathroom;
-    sets[7].visible=preload||(!inBed&&!inBath)||inBed&&y<6.2;
-    carafe.visible=sets[7].visible;
+    kitchen.visible=preload||(!inBath&&(!inBed||kitchenVisibleFromBedroom(camera.position,frustum,kitchen.geometry.boundingBox)));
+    carafe.visible=kitchen.visible;
     sets[8].visible=preload||!inBath;
     sets[10].visible=sets[11].visible=sets[5].visible=preload||!inBath;
     // Keep both panes hidden during the reflection passes to avoid recursion.
     sets[13].visible=sets[14].visible=false;
-    if(bathroom||(!inBed&&x<.444)){
-      camera.updateMatrixWorld();
-      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    if(checkMirrors){
       const dirty=preload||animate;
       const bathVisible=vanity.draw(renderer,scene,camera,frustum,bathroom&&throughDoor,dirty);
       const hallVisible=hall.draw(renderer,scene,camera,frustum,!inBed&&!inBath&&y<6.8,dirty);

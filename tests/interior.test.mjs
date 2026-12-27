@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
+import { DoubleSide, Frustum, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3 } from 'three'
 import groups from '../groups.json' with { type:'json' }
 import { decodeInterior } from '../src/interior.js'
-import { bedroomDoor, livingStart } from '../floorPlan.js'
+import { bedroomDoor, kitchenVisibleFromBedroom, livingStart } from '../floorPlan.js'
+import { detailViews } from '../walk.js'
 
 const geometry=decodeInterior(readFileSync(new URL('../home.bin.gz',import.meta.url)),groups)
 const material=new MeshBasicMaterial({side:DoubleSide})
@@ -32,6 +33,28 @@ test('The front door stays flat and evenly lit above and below the lever',()=>{
     }
   }
   assert.ok(probe(door,[-.05,.5,.91],[0,-1,0],.5)<.36,'lever remains in place')
+})
+
+test('The kitchen stays in view through the bedroom door, including beyond the standing desk',()=>{
+  geometry[7].computeBoundingBox()
+  const pose=detailViews.get('doorway')
+  for(const aspect of [440/775,16/9]){
+    const camera=new PerspectiveCamera(68+Math.max(0,1-aspect)*40,aspect,.028,78)
+    const frustum=new Frustum(),clip=new Matrix4()
+    function visible({x,y,yaw,pitch}){
+      camera.position.set(x,1.575,-y)
+      camera.rotation.set(pitch,-yaw,0,'YXZ')
+      camera.updateMatrixWorld()
+      frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+      return kitchenVisibleFromBedroom(camera.position,frustum,geometry[7].boundingBox)
+    }
+    for(const y of [6.19,6.2,6.21,6.25,pose.y]){
+      assert.ok(visible({...pose,y}), 'no cutoff at y='+y)
+    }
+    assert.ok(visible({...pose,x:.81,y:5.31}), 'crossing the jamb')
+    assert.equal(visible({...pose,yaw:pose.yaw+Math.PI}),false,'turned away from the door')
+    assert.equal(visible({...pose,x:1.16,y:7.7,yaw:-2.97}),false,'wall blocks the kitchen')
+  }
 })
 
 test('The full-height kitchen wall ends flush with the granite and carries its baseboard to the corner',()=>{
