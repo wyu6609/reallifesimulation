@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { windowCat, walkPaws } from './windowCat.js'
 import { bindExpression, fitPearl, irisPixels, irisTextures, pearlCoat } from './pearlCats.js'
 import { islandCat, islandSeat, laptop, typingActivity } from './island.js'
 import { appendCatRanges, installCatPicking } from './catPicking.js'
@@ -308,13 +309,13 @@ export function createCats(scene, cache) {
 // Each character is still skinned independently, with one shared material.
 const homes = {
   Ninja:    { x:-1.155, y:.920, z:-4.675, yaw:PI-.084, seated:true,  shadow:[.79,.63] },
-  Snowball: { x:-3.345, y:.877, z:-6.78,  yaw:.15,     seated:false, shadow:[.52,.75] },
+  Snowball: { x:-1.166, y:1.133, z:-7.618, yaw:1.28, seated:false, shadow:[.65,.70] },
   Loki:     { ...islandCat, yaw: Math.atan2(islandSeat.x-islandCat.x,islandSeat.z-islandCat.z),
               seated:true, shadow:[.79,.65] },
-  Shadow:   { x:-3.30, y:1.381, z:-5.355, yaw:.16,     seated:false, shadow:[.80,.53] },
+  Shadow:   { x:-1.108, y:1.448, z:-8.075, yaw:-1.27,seated:false, shadow:[.72,.63] },
 }
 
-// Paws remain planted on the granite, desktop and narrow sofa back.
+// The two seated cats keep their paws planted on the granite and desktop.
 // Solve these poses once. The sleeper has an independent animated curl.
 function plantPaws(legs, seated) {
   for (const {front,side,thigh,shin,foot} of legs) {
@@ -329,16 +330,23 @@ function plantPaws(legs, seated) {
 
 // Ninja's tail clears the stone lip before hanging down over the dishwasher.
 const drape = [-.18,-.22,-.16,-.31,-.82,-1.11,-1.32,-1.49,-1.53,-1.58,-1.66,-1.78]
-function poseTail(tail, t, love, draped, sleeper) {
-  let x=0, y=7.52, z=-14.3
+function poseTail(tail, t, love, draped, sleeper, walk) {
+  let x=0, y=7.52+(walk ? walk.lift+13*walk.pitch : 0), z=-14.3
   for (let i=0; i<tail.length; ++i) {
     const wave = sin(t*1.71 - i*.28)
     const tip = i<=7 ? 0 : smoothstep(i,7,11)*sin(t*4-i*.48)*(.06+love*.24)
-    const yaw = (draped ? -.29 : -.68-.26*i) + .057*wave + tip
+    let yaw = (draped ? -.29 : -.68-.26*i) + .057*wave + tip
     let tilt = draped ? drape[i] + smoothstep(i,4,11)*.17*wave :
       (i<6 ? -.51+i*.084 : -.02) + .05*(wave+1)*love
     // The rolled edge of the nest supports the sleeping cat's tail.
     if (sleeper) tilt += i<6 ? .20 : .055
+    if (walk) {
+      tilt += i<6 ? .24 : .065
+      yaw -= .057*i
+      yaw = lerp(yaw, -.19-.091*i+.13*wave, walk.stand)
+      const perch = walk.perch
+      tilt = lerp(tilt, .94+.19*wave-.31*walk.air + .58*perch, walk.stand)
+    }
     tail[i].position.set(x,y,z)
     tail[i].rotation.set(tilt,yaw,0,'YXZ')
     const horizontal = 2.9*cos(tilt)
@@ -358,11 +366,12 @@ function makeCat(id, material, contact, shared, parts, model) {
   root.position.set(home.x,home.y,home.z)
   root.rotation.y = home.yaw
   const c=cos(home.yaw), s=sin(home.yaw)
+  const walk = name==='Snowball' ? windowCat(root,home) : null
   const expression = bindExpression(head, shared.irises[coats[id].index], model.face)
   const { setDetail, position, markJaw } = bindRig(root, material, shared.attributes, parts, model)
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(.38,.64),contact)
   shadow.rotation.x = -PI/2
-  shadow.position.y = name==='Snowball' ? .016 : loki ? .006 : .003
+  shadow.position.y = loki ? .006 : .003
   shadow.scale.set(home.shadow[0],home.shadow[1],1)
   shadow.raycast = () => {}
   root.add(shadow)
@@ -386,7 +395,7 @@ function makeCat(id, material, contact, shared, parts, model) {
   function update(time, dt, eye, low) {
     const distant=eye && root.position.distanceToSquared(eye) > (low ? 2.2 : 3.5)**2
     const tick=Math.floor(time*(low ? 12 : 24)+.29*id)
-    if (distant && sincePet>2 && tick===lastTick) {
+    if (distant && !walk?.moving && sincePet>2 && tick===lastTick) {
       skipped+=dt
       return
     }
@@ -396,36 +405,44 @@ function makeCat(id, material, contact, shared, parts, model) {
     sincePet+=dt
     const t=time+id*4.41
     love=lerp(startLove,1,smoothstep(sincePet,0,.24))*(1-smoothstep(sincePet,1.18,1.93))
-    const sleep=sleeper ? 1 : home.seated ? 0 : smoothstep(sin(t*.39),-.88,-.29)*(1-love)
+    const stand=walk?.stand ?? 0
+    const sleep=sleeper ? 1 : home.seated ? 0 : smoothstep(sin(t*.39),-.88,-.29)*(1-love)*(1-stand)
     const breath=sin(t*(sleeper ? 1.63 : 2.68-id*.12))
     const keys=loki ? typingActivity(time-.19) : 0
     const basePitch=(loki ? lerp(-.51,keyboardPitch,keys) : counter ? -.19 : -.08+.31*sleep)
     const baseYaw=(loki ? lerp(.02,keyboardYaw,keys) : 0)+.071*sin(t*.81)
     const sit=home.seated ? 1 : 0
     head.position.set(0,14.6+10.62*sit-2.65*sleep+2.28*love+.23*breath,14.35-2.9*sit)
+    if (walk) {
+      shadow.visible = walk.air < .001
+      head.position.y += walk.lift-13*walk.pitch-4.7*walk.sniff
+      head.position.z += 2.3*stand*(1-walk.perch)
+      walkPaws(legs,walk,alignLeg)
+    }
     let facing=0
     if (eye && (!sleeper || love>0)) {
-      const dx=eye.x-home.x,dz=eye.z-home.z
-      const side=c*dx-s*dz,ahead=s*dx+c*dz-.01*size*head.position.z
+      const dx=eye.x-root.position.x,dz=eye.z-root.position.z
+      const co=walk ? cos(root.rotation.y) : c, si=walk ? sin(root.rotation.y) : s
+      const side=co*dx-si*dz,ahead=si*dx+co*dz-.01*size*head.position.z
       const range=Math.hypot(side,ahead)
       facing=Math.atan2(side,ahead)
       const visible=smoothstep(ahead/Math.max(.01,range),-.72,-.08)
       const near=1-smoothstep(range,1.35,2.94)
-      const weight=visible*near*(loki ? love : 1-sleep)
-      const up=eye.y-home.y-.01*size*head.position.y
+      const weight=visible*near*(loki ? love : 1-sleep)*(1-stand*.83*(1-love))
+      const up=eye.y-root.position.y-.01*size*head.position.y
       const rate=1-Math.exp(-6*dt)
       gaze=lerp(gaze, weight*(clamp(facing,-1.15,1.24)-baseYaw), rate)
       elevation=lerp(elevation,weight*(clamp(-Math.atan2(up,range),-.86,.22)-basePitch),rate)
     }
-    torso.position.y=9.1+4.86*sit+.19*breath
-    torso.rotation.set(-.49*sit,0,sleeper ? PI-.15 : 0)
+    torso.position.y=9.1+4.86*sit+.19*breath+(walk?.lift ?? 0)
+    torso.rotation.set(-.49*sit+(walk?.pitch ?? 0),0,sleeper ? PI-.15 : 0)
     torso.scale.y=1+.018*breath
     if (sleeper) {
       sleepingPaws(legs, breath, time, love)
       head.position.set(.6,11.8+.18*breath,15.3)
       head.rotation.set(-.54+.025*breath,1.78,1.24+.08*love,'YXZ')
     } else {
-      head.rotation.set(basePitch+elevation+sin(t*1.51)*.028-love*.22,
+      head.rotation.set(basePitch+elevation+sin(t*1.51)*.028-love*.22+(walk ? walk.pitch*.69+walk.sniff*.53 : 0),
         baseYaw+gaze+.14*love, headTilt+.063*cos(t*1.13)+.19*love+.24*sleep,'YXZ')
     }
     for (let i=0; i<ears.length; ++i) {
@@ -433,7 +450,7 @@ function makeCat(id, material, contact, shared, parts, model) {
       ears[i].rotation.set(0,side*(.28*twitch+.36*love)-.16*gaze,
         -side*(earAngle+.21*sleep+.27*twitch+.34*love))
     }
-    poseTail(tail,t,love,counter,sleeper)
+    poseTail(tail,t,love,counter,sleeper,walk)
     const blink=smoothstep(cos(1.54*t-3.4+.41*sin(t*.74)),.97,.998)
     const closed=Math.min(.997,Math.max(blink,sleep,love))
     const age=sincePet/.56
@@ -446,13 +463,13 @@ function makeCat(id, material, contact, shared, parts, model) {
     if (love>0 && eye) {
       heart.position.copy(head.position)
       heart.position.y+=19+Math.min(13.5,sincePet*7)
-      const height=eye.y-home.y-heart.position.y*size*.01
-      const range=Math.hypot(eye.x-home.x,eye.z-home.z)
+      const height=eye.y-root.position.y-heart.position.y*size*.01
+      const range=Math.hypot(eye.x-root.position.x,eye.z-root.position.z)
       heart.rotation.set(clamp(-Math.atan2(height,range),-1.19,.74),facing,0,'YXZ')
     }
     heart.scale.setScalar(Math.max(.001,love*(1.1+.11*sin(t*9))))
     setDetail(love>0 ? null : eye,low,!low && distant)
   }
   update(0,0)
-  return {root,update,pet}
+  return {root,update,pet,walk}
 }

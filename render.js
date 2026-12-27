@@ -1,3 +1,4 @@
+import {createMirror} from './mirrors.js';
 import modelUrl from './home.bin.gz?url';
 import * as T from 'three';
 import {gunzipSync} from 'fflate';
@@ -53,14 +54,12 @@ void main(){
 }`;
 const fragmentShader=`
 uniform sampler2D grain;
-uniform sampler2D mirrorMap;
-uniform float reflected;
-uniform vec2 invSize;
+
 varying vec3 world, tint, N;
 flat varying vec3 style;
 float rand(vec2 co){vec3 p=fract(vec3(co.xyx)*vec3(.1031,.103,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 void main(){
-  if(reflected>.5 && world.x>2.849)discard;
+
   vec3 V=normalize(cameraPosition-world);
   vec3 n=normalize(N);
   if(dot(n,V)<0.)n=-n;
@@ -69,11 +68,6 @@ void main(){
   float metal=style.y;
   vec3 R=reflect(-V,n);
   float glancing=pow(1.-max(0.,dot(n,V)),4.);
-  if(style.z==4.){
-    vec2 uv=gl_FragCoord.xy*invSize;
-    gl_FragColor=vec4(texture2D(mirrorMap,vec2(1.-uv.x,uv.y)).rgb*vec3(.933,.969,.953)+vec3(.012,.017,.018),1.);
-    return;
-  }
   if(style.z==1.){
     vec2 q=world.xz/vec2(.146,1.48);
     q.y+=rand(vec2(floor(q.x),12.345));
@@ -149,17 +143,18 @@ export async function createView(canvas) {
   const mobile=matchMedia('(pointer:coarse)').matches;
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'default',stencil:false});
   renderer.setClearColor(0x211c2a);
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.028,78),mirrorCamera=camera.clone();
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.028,78);
   let seed=451239;
   const noise=new Uint8Array(512*512*4);
   for(let i=0;i<noise.length;i++){seed=Math.imul(seed,1664525)+1013904223|0;noise[i]=seed>>>24}
   const grain=new T.DataTexture(noise,512,512);
   grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.generateMipmaps=true;
   grain.magFilter=T.LinearFilter;grain.minFilter=T.LinearMipMapLinearFilter;grain.needsUpdate=true;
-  const target=new T.WebGLRenderTarget(420,300,{depthBuffer:true});
-  const u={grain:{value:grain},reflected:{value:0},mirrorMap:{value:null},invSize:{value:new T.Vector2()}};
+  const u={grain:{value:grain}};
   const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,side:T.DoubleSide});
   const sets=await unpack(scene,mat);
+  const vanity=createMirror(sets[13]),hall=createMirror(sets[14]);
+  const projection=new T.Matrix4(),frustum=new T.Frustum();
   const tiers=mobile?[270000,475000,760000,1070000]:[485000,880000,1470000,2270000];
   const caps=mobile?[.88,1.12,1.4,1.78]:[.86,1,1.3,1.6];
   let tier=mobile&&(navigator.deviceMemory||6)<=3?1:2,policy='Auto';
@@ -171,10 +166,7 @@ export async function createView(canvas) {
     camera.aspect=w/h;
     camera.fov=68+Math.max(0,1-camera.aspect)*40;
     camera.updateProjectionMatrix();
-    mirrorCamera.copy(camera);mirrorCamera.layers.enable(1);
-    const s=Math.min(1,(tier<=1?340:564)/Math.max(w,h));
-    target.setSize(Math.max(1,Math.floor(w*s)),Math.max(1,Math.floor(h*s)));
-    u.invSize.value.set(1/canvas.width,1/canvas.height); frames.reset();
+    vanity.resize(tier);hall.resize(tier);frames.reset();
   }
   function observe(ms){
     if(policy!=='Auto')return;
@@ -182,37 +174,28 @@ export async function createView(canvas) {
     if(next!==tier){tier=next;resize()}
   }
   function setPolicy(s){policy=s;tier=s==='Eco'?0:s==='High'?3:2;resize()}
-  function draw(p,preload=false){
+  function draw(p,preload=false,animate=false){
     const {x,y,yaw,pitch}=p;
     camera.position.set(x,1.575,-y);
     camera.rotation.set(pitch,-yaw,0,'YXZ');
     const inBath=x>.78&&y<2.96, inBed=x>.78&&y>3;
     const bathroom=preload||inBath||(!inBed&&y<4.25);
     const toGlass=2.852-x;
-    const t=Math.max(0,.78-x)/toGlass;
+    const t=Math.max(0,.91-x)/Math.max(.01,toGlass);
     const throughDoor=inBath||(y+t*(.95-y)<1.85&&y+t*(2.09-y)>.93);
-    const centerAngle=Math.atan2(toGlass,1.52-y);
-    const inView=Math.cos(yaw-centerAngle)>Math.cos(Math.min(Math.PI,Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect)+Math.atan2(.72,toGlass)+Math.abs(pitch)*.85));
-    const reflectNow=preload||(bathroom&&throughDoor&&inView);
     sets[6].visible=bathroom;
     sets[7].visible=preload||(!inBed&&!inBath)||inBed&&y<6.2;
     sets[8].visible=preload||!inBath;
     sets[10].visible=sets[11].visible=sets[5].visible=preload||!inBath;
-    sets[13].visible=false;
-    if(reflectNow){
-      // The vanity mirror sees the entry and bath only. Keep the other rooms off the second pass.
-      const kitchen=sets[7].visible,bedroom=sets[8].visible,living=sets[10].visible;
-      sets[5].visible=sets[7].visible=sets[8].visible=sets[10].visible=sets[11].visible=false;
-      mirrorCamera.position.set(5.704-x,1.575,-y);
-      mirrorCamera.rotation.set(pitch,yaw,0,'YXZ');
-      u.mirrorMap.value=null;u.reflected.value=1;
-      renderer.setRenderTarget(target);
-      renderer.render(scene,mirrorCamera);
-      renderer.setRenderTarget(null);
-      u.reflected.value=0;u.mirrorMap.value=target.texture;
-      sets[7].visible=kitchen;sets[8].visible=bedroom;
-      sets[10].visible=sets[11].visible=sets[5].visible=living;
-      sets[13].visible=true;
+    // Keep both panes hidden during the reflection passes to avoid recursion.
+    sets[13].visible=sets[14].visible=false;
+    if(bathroom||(!inBed&&x<.444)){
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+      const dirty=preload||animate;
+      const bathVisible=vanity.draw(renderer,scene,camera,frustum,bathroom&&throughDoor,dirty);
+      const hallVisible=hall.draw(renderer,scene,camera,frustum,!inBed&&!inBath&&y<6.8,dirty);
+      sets[13].visible=bathVisible;sets[14].visible=hallVisible;
     }
     renderer.render(scene,camera);
   }

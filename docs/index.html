@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#282232">
 <link rel="icon" href="./sunset.svg"><title>Real Life Simulation</title>
 <style>
-:root{color-scheme:dark;--paper:#fff7e9;--ink:#241f2d;--gold:#ffda92;--glass:#221d2cdb;--edge:#fff2cf42;--l:max(env(safe-area-inset-left),20px);--r:max(env(safe-area-inset-right),20px);--t:max(env(safe-area-inset-top),20px);--b:max(env(safe-area-inset-bottom),22px)}
+:root{color-scheme:dark;--paper:#fff7e9;--ink:#241f2d;--gold:#ffda92;--glass:#28232ae8;--edge:#f7e1ca47;--l:max(env(safe-area-inset-left),20px);--r:max(env(safe-area-inset-right),20px);--t:max(env(safe-area-inset-top),20px);--b:max(env(safe-area-inset-bottom),22px)}
 *{box-sizing:border-box}body{margin:0;background:#25212f;color:var(--paper);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}canvas{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}canvas:active{cursor:grabbing}
 button{font:inherit;cursor:pointer;line-height:1.1;color:inherit;border:0;border-radius:14px;font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 15px;background:#ffffff0b;touch-action:manipulation}button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;flex-shrink:0}
@@ -43,11 +43,32 @@ dialog::backdrop{background:#19112654}h2{font-size:21px;letter-spacing:-.025em;m
 #garageAction svg{color:var(--gold)}
 #sound{margin-top:12px;width:100%;border:1px solid var(--edge)}
 #notice{pointer-events:none;position:fixed;top:calc(var(--t) + 72px);left:50%;transform:translateX(-50%);padding:10px 17px;border-radius:22px;white-space:nowrap;font-size:14px}
-#places button:last-child{border-top:1px solid var(--edge);border-radius:0 0 14px 14px}
+#computer svg{color:var(--gold)}
+#phone,#computer{padding:0 16px;width:auto;gap:8px}
+#navigation{width:min(416px,calc(100vw - 32px))}
+#places{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#places button{font-weight:500;background:#fff7ef0c;min-height:52px;padding:0 12px;text-align:left}
+#places button[aria-current=true]{background:#ffda921c;border-color:#f3bf7b9e}
+#rooms,#tools button,#tour,#garageAction,#deskAction{box-shadow:inset 0 1px #ffffff12,0 4px 18px #1f14162b}
+#tools button:active,#rooms:active,#tour:active,#deskAction:active{background:#58483e}
+@media (hover:hover){#places button:hover{background:#7b685f66}}
+@media (max-width:520px){#places button{padding:0 7px;gap:6px;font-size:13px}#navigation{padding:14px}#places button svg{width:17px;margin:0}}
+@media (max-width:350px){#places button svg{display:none}}
+@media (max-height:440px){#places button{min-height:42px}#places{gap:3px}}
+@media (pointer:coarse),(max-width:760px){
+  #tools #phone,#tools #computer{padding:0;width:44px}
+  #phone span,#computer span{display:none}
+  #tools{gap:5px}
+  body #rooms{max-width:calc(100vw - var(--l) - var(--r) - 198px)}
+}
+@media(max-width:415px){#rooms .mark{display:none}}
+@media(max-width:372px){#tools #full{display:none}body #rooms{max-width:calc(100vw - var(--l) - var(--r) - 151px)}}
+
 @media(pointer:coarse),(max-width:700px){#garageAction{left:auto;right:var(--r);transform:none;font-size:14px;padding:0 13px}#garageAction kbd{display:none}}
 </style>
-  <script type="module" crossorigin src="./assets/index-DpUohOpZ.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/three-BIVef5_B.js">
+  <script type="module" crossorigin src="./assets/index-CpYMPRRL.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/three-BxZSO2bY.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-CxXI5BQ7.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -62,6 +83,7 @@ dialog::backdrop{background:#19112654}h2{font-size:21px;letter-spacing:-.025em;m
 <canvas id="view" tabindex="0" aria-label="Apartment walkthrough. Move with WASD or the touch joystick. Drag to look around."></canvas>
 <button id="rooms" class="glass" aria-label="Choose room" aria-haspopup="dialog"><svg class="mark"><use href="#sun"/></svg><span id="room">Entry</span><svg class="chev" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
 <div id="tools">
+<button class="glass square" type="button" id="computer" title="View portfolio at desk (G)" aria-keyshortcuts="G" aria-label="Desk View" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4M7 21h10"/></svg><span>Desk</span></button>
 <button class="glass square" id="options" aria-label="Controls and graphics" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
 <button class="glass square" id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6m0 6v6h-6M3 15v6h6"/></svg></button>
 </div>

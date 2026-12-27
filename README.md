@@ -1,6 +1,6 @@
 # Real Life Simulation
 
-[Enter the apartment](https://wyu6609.github.io/reallifesimulation/) · [Visit Loki at the desk](https://wyu6609.github.io/reallifesimulation/?view=studio) · [Explore B1](https://wyu6609.github.io/reallifesimulation/?view=garage)
+[Enter the apartment](https://wyu6609.github.io/reallifesimulation/) · [Visit Loki at the desk](https://wyu6609.github.io/reallifesimulation/?view=studio) · [Computer and hammocks](https://wyu6609.github.io/reallifesimulation/?view=computer) · [Explore B1](https://wyu6609.github.io/reallifesimulation/?view=garage)
 
 A first-person apartment walkthrough with a guided tour, four cats and an interactive garage. The Blender interior uses metre-scale estimates from a video walkthrough. No raw footage is included. The player, companion, cats, garage and audio come from [Simulation](https://github.com/wyu6609/simulation/tree/d0b6ed46ca862c357a7ef7a04e958cab4d0ed8c4). The bedroom adapts the companion's rig for a standing keyboard and synchronizes Loki's head turns with her typing and breaks.
 
@@ -9,6 +9,8 @@ A first-person apartment walkthrough with a guided tour, four cats and an intera
 - Drag to look. Walk with WASD or use the touch joystick. Arrow keys turn the camera.
 - Start the tour to look inside the bathroom on the right first. Walk or drag to take over.
 - Choose a room at the top left. Tap the companion or a cat to get a reaction.
+- At the living room desk, Shadow sleeps in the top sling and Snowball hops down from the lower one for a stroll.
+- Use **Desk** (G), **Phone** (E), or tap either monitor nearby to open the [portfolio](https://www.yuwilliam.com/). Use Z to enlarge, then Escape to step back. The embedded site loads on demand.
 - Face the inside of the front door and press F or use the room menu to enter B1. Tap the SUV doors, hood or liftgate. Use G or Return upstairs to go back.
 - Open settings for sound and graphics. Auto adjusts resolution while moving. Eco reduces rendering cost and High favors detail.
 

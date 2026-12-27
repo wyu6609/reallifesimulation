@@ -1,4 +1,4 @@
-import { Frustum, Matrix4, Sphere } from 'three'
+import { Frustum, Matrix4, Sphere, Vector3 } from 'three'
 import { createCats } from './src/cats.js'
 
 // A segment from the eye to the padded silhouette must pass through the
@@ -20,6 +20,8 @@ function inRoom(eye, p) {
 export function createPets(scene, cache) {
   const cats = createCats(scene, cache)
   const hits = []
+  const floorRoute = new Sphere(new Vector3(-1.06,.71,-6.89),1.46)
+  let moving = false
   const frustum = new Frustum(), clip = new Matrix4()
   for (const cat of cats) {
     cat.root.updateMatrixWorld(true)
@@ -32,14 +34,23 @@ export function createPets(scene, cache) {
     const eye = camera.position
     camera.updateWorldMatrix(true,false)
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    moving = false
     let active = false
     for (const pet of cats) {
       const root = pet.root
+      if (pet.walk) {
+        pet.walk.sample(time)
+        pet.bounds.center.copy(root.position)
+        pet.bounds.center.y += .2
+        // Keep a view of the floor ticking even while the hammock is offscreen.
+        if (eye.x<.78 && eye.z<-4.4 && frustum.intersectsSphere(floorRoute)) active = true
+      }
       // Neither the vanity nor its reflected view can see the animals.
       // Absolute time keeps Loki's glance synced even across room changes.
       root.visible = inRoom(eye, root.position) && frustum.intersectsSphere(pet.bounds)
       if (root.visible) {
         active = true
+        if (pet.walk?.moving) moving = true
         pet.update(time, dt + pet.hiddenTime, eye, low)
         pet.hiddenTime = 0
       } else {
@@ -56,6 +67,7 @@ export function createPets(scene, cache) {
       for (const cat of cats) {
         if (!cat.root.visible) continue
         hits.length = 0
+        cat.root.updateMatrixWorld(true)
         raycaster.intersectObject(cat.root, true, hits)
         if (hits.length && hits[0].distance <= raycaster.far) {
           nearest = cat
@@ -77,5 +89,5 @@ export function createPets(scene, cache) {
       raycaster.far = far
     }
   }
-  return { update, tap }
+  return { update, tap, get moving(){ return moving } }
 }

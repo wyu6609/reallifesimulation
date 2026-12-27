@@ -1,3 +1,5 @@
+import {createDesk} from './desk.js';
+import {createPortfolio} from './portfolio.js';
 import {Raycaster,Vector2} from 'three';
 import {createView} from './render.js';
 import {stops,setup} from './walk.js';
@@ -40,6 +42,7 @@ async function init(){
     motion.setBounds(rects);
     camera.near=down?.035:.028;camera.updateProjectionMatrix();
     $('tour').hidden=down;
+    $('computer').hidden=down;
     action.querySelector('span').textContent=down?'Return upstairs':'Enter B1 garage';
     action.querySelector('kbd').textContent=down?'G':'F';
     roomID=-1;last=0;dirty=true;
@@ -48,8 +51,13 @@ async function init(){
   loading('Preparing the apartment',60);
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const resident=createResident(scene),pets=createPets(scene);
+  const desk=createDesk(scene,wake);
+  const portfolio=createPortfolio({canvas,camera,motion,wake,levels,desk});
+  $('computer').onclick=()=>portfolio.open('desk');
+  $('tools').insertBefore($('computer'),$('phone'));
+  $('phone').insertAdjacentHTML('beforeend','<span>Phone</span>');
   function roomAt({x,y,yaw}){
-    if(levels.active)return 7;
+    if(levels.active)return stops.length;
     const dx=Math.sin(yaw),dy=Math.cos(yaw);
     if(y<2.94&&(x>.78||(y>.82&&y<1.94&&dx>.67)))return 1;
     if(x>.78&&y>3.05){
@@ -57,6 +65,8 @@ async function init(){
       if(y>6.03&&dx<-.20&&x<2.7)return 6;
       return 4;
     }
+    if(y<2.84&&dy<-.74&&x<.72)return 7;
+    if(y>5.4&&x>-.99&&x<.72&&dy>.82)return 8;
     if(y>4.57)return 3;
     if(y>2.32&&(x<-.22||dx<-.56))return 2;
     return 0;
@@ -71,32 +81,41 @@ async function init(){
     const elapsed=last?time-last:0;
     const dt=elapsed?Math.min(elapsed*.001,.1):.01667;last=time;clock+=dt;
     const p=motion.pose;
-    const moving=motion.update(dt);
+    const moving=!portfolio.active&&motion.update(dt);
     const sampling=moving||levels.active;
     if(sampling||continuous)render.observe(sampling&&continuous?elapsed:0);
     continuous=sampling;
+    portfolio.update(dt,playing);
     const animate=levels.update(clock,dt,render.tier,moving);
     const at=roomAt(p);
-    if(at!==roomID){roomID=at;$('room').textContent=at===7?'B1 garage':stops[at].name}
+    if(at!==roomID){roomID=at;$('room').textContent=at===stops.length?'B1 garage':stops[at].name}
     const hide=!(levels.active||nearDoor()&&!playing);
     if(action.hidden!==hide)action.hidden=hide;
     if(levels.active){
-      levels.draw();wake();return;
+      levels.draw();portfolio.project();wake();return;
     }
+    const deskLive=desk.update(clock,dt,camera,render.tier<2);
     const active=resident.update(clock,dt,camera,render.tier<2);
     const live=pets.update(clock,dt,camera,render.tier<2);
-    render.draw(p,dirty);dirty=false;
-    if(moving||animate)wake();
-    else if(active||live!==false)idleTimer=setTimeout(wake,render.tier<2?45:27);
+    render.draw(p,dirty,animate||portfolio.animating);dirty=false;
+    portfolio.project();
+    if(moving||animate||portfolio.animating||(pets.moving&&!portfolio.active))wake();
+    else if(!portfolio.active&&(deskLive||active||live))idleTimer=setTimeout(wake,render.tier<2?45:27);
     else last=0;
   }
   function goDown(){if(levels.active||levels.busy)return;motion.stop();motion.clear();levels.enter()}
+  function jumpTo(index){
+    motion.jump(index);
+    // Step back on portrait screens so both hammock rims fit beside the PC.
+    if(index===8 && camera.aspect<.86)
+      Object.assign(motion.pose,{x:-.438,y:5.423,yaw:.004,pitch:-.189});
+  }
   function visit(index){
     if(levels.busy)return;
     if(nav.open)nav.close();
-    if(index===7){goDown();return}
+    if(index===stops.length){goDown();return}
     if(levels.active)levels.leave();
-    motion.jump(index);canvas.focus();
+    jumpTo(index);canvas.focus();
   }
   const icons=[
   'M4 21h16M6 21V3h12v18M14 12h1',
@@ -106,6 +125,8 @@ async function init(){
   'M2 6v14m20-7v7M2 17h20v-4q0-3-3-3H9v3H2m0-5h5v5',
   'M4 21V3h16v18zM12 3v18m-3-11v3m6-3v3',
   'M4 3h16v11H4zM12 14v4m-4 0h8M2 21h20',
+  'M3 20h18M5 20V4h14v16M8 20V7h8v13M13 13h.2',
+  'M3 4h18v12H3zM12 16v4M7 20h10M6 8h3m-3 3h5',
   'M3 21V8l9-5 9 5v13M7 21V10h10v11m-10-7h10m-10 4h10'
   ];
   const buttons=[...stops,{name:'B1 garage'}].map((s,i)=>{
@@ -140,18 +161,18 @@ async function init(){
   canvas.addEventListener('pointerdown',e=>{pointer=e.pointerId;x0=e.clientX;y0=e.clientY;moved=false});
   canvas.addEventListener('pointermove',e=>{if(pointer===e.pointerId&&Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>8)moved=true});
   canvas.addEventListener('pointerup',e=>{
-    if(e.pointerId!==pointer||levels.busy||moved||e.button!==0)return;
+    if(e.pointerId!==pointer||levels.busy||portfolio.active||moved||e.button!==0)return;
     const r=canvas.getBoundingClientRect();
     point.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
     ray.setFromCamera(point,camera);
     if(levels.active)toast(levels.tap(ray));
     else if(pets.tap(ray))levels.meow();
-    else resident.tap(ray);
+    else if(!portfolio.tap(ray))resident.tap(ray);
     wake();
   });
   window.addEventListener('resize',()=>{render.resize();wake()});
   window.addEventListener('keydown',e=>{
-    if(nav.open||options.open||e.repeat||levels.busy)return;
+    if(nav.open||options.open||portfolio.active||e.repeat||levels.busy)return;
     if(e.key==='?')open(options);
     if(e.key==='Escape'&&playing)motion.stop();
     if(e.code==='KeyF'&&!playing&&!levels.active&&nearDoor())goDown();
@@ -161,14 +182,14 @@ async function init(){
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();motion.clear()});
   canvas.addEventListener('webglcontextrestored',()=>{render.resize();dirty=true;wake()});
   const view=params.get('view');
-  const jump=({bathroom:1,kitchen:2,living:3,bedroom:4,closet:5,studio:6,desk:6})[view];
-  if(Number.isInteger(jump))motion.jump(jump);
+  const jump=({bathroom:1,kitchen:2,living:3,bedroom:4,closet:5,studio:6,desk:6,foyer:7,entrance:7,computer:8,pc:8})[view];
+  if(Number.isInteger(jump))jumpTo(jump);
   levels.update(0,.0167,render.tier,false);
   loading('Lighting the rooms',90);
   if(renderer.extensions.has('KHR_parallel_shader_compile'))await renderer.compileAsync(scene,camera);
   else renderer.compile(scene,camera);
   if(view==='garage')goDown();
-  else {loading(null);wake()}
+  else {loading(null);if(view==='phone'||view==='portfolio')portfolio.open(view==='phone'?'phone':'desk');wake()}
   setTimeout(()=>$('hint').style.opacity='0',5800);
 }
 init().catch(err=>{

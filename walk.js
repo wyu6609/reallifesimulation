@@ -4,11 +4,13 @@ import walls from './barriers.json' with {type: 'json'}
 export const stops = [
   { name: 'Entry',          x: -.286, y: .385,  yaw: .106,  pitch: -.094 },
   { name: 'Bathroom',       x: .372,  y: 1.36,  yaw: 1.539, pitch: -.18 },
-  { name: 'Kitchen',        x: -.284, y: 2.665, yaw: -1.053,pitch: -.158 },
+  { name: 'Kitchen',        x: -.226, y: 3.39, yaw: -1.493,pitch: -.119 },
   { name: 'Living room',    x: .234,  y: 5.512, yaw: -.804, pitch: -.159 },
   { name: 'Bedroom',        x: 1.735, y: 5.132, yaw: .070,  pitch: -.180 },
-  { name: 'Walk-in closet', x: 3.04,  y: 5.332, yaw: 3.157, pitch: -.20 },
-  { name: "Standing desk", x: 2.448, y: 6.25, yaw: -.953, pitch: -.319 }
+  { name: 'Walk-in closet', x: 3.04,  y: 5.056, yaw: 3.157, pitch: -.166 },
+  { name: "Standing desk", x: 2.448, y: 6.25, yaw: -.953, pitch: -.319 },
+  { name: 'Front door', x: -.035, y: 2.414, yaw: 3.197, pitch: -.225 },
+  { name: 'Computer desk',x: -.355, y: 6.494, yaw: .03, pitch: -.196 }
 ]
 
 // Each key = seconds from the previous key, x, y, unwrapped yaw, pitch.
@@ -23,23 +25,30 @@ const path = [
   [.9, -.12,1.052, .68,-.095],
   view(.97,1), view(.48,1),
   [1.13, 1.25,1.36, 1.397,-.24],
-  [.95, 1.25,1.36, 2.18,-.41],
-  [.42, 1.25,1.36, 2.18,-.41],
+  [.95, 1.25,1.36, 2.18,-.32],
+  [.94, 1.25,1.36, 2.18,-.32],
   [1.1, .35,1.36, 1.47,-.174],
-  [1.39, -.052,1.809, .056,-.072],
-  view(1.16,2), view(.48,2),
+  [1.13, -.052,1.809, 2.32,-.203],
+  view(1.06,7), view(1.33,7),
+  [1.21, -.113,2.982, -2.308, -.192],
+  view(1.16,2), view(.9,2),
   [1.24, -.985,3.46, -.682,-.254],
   [.95, -1.223,3.666, -1.45,-.162],
   [.91, -1.223,3.666, -2.185,-.139],
   [.35, -1.223,3.666, -2.185,-.139],
-  [1.58, -.447,3.75, -.616,-.171],
+  [1.49, -1.119,3.62, -1.038,-.265],
+  [1.03, -.965,3.723, .16,-.268],
+  [1.36, -.878,3.681, 1.821,-.178],
+  [.84, -.878,3.681, 1.821,-.178],
+  [1.06, -.447,3.75, .572,-.137],
   [1.04, .209,4.057, .091,-.066],
   [.88, .288,4.868, -.018,-.104],
   view(1.03,3), view(.45,3),
   [1.6, -1.145,6.228, -1.212,-.317],
   [.49, -1.145,6.228, -1.212,-.317],
   [1.72, -1.198,5.87, .411,-.155],
-  [1.6, -.118,6.851, .014,-.17],
+  view(1.3,8),view(1.24,8),
+  [.95, -.118,6.851, .014,-.17],
   [.69, -.118,6.851, .162,-.359],
   [1.03, -.118,6.851, 1.037,-.085],
   [1.36, .204,5.928, 2.564,-.129],
@@ -52,9 +61,17 @@ const path = [
   [1.12, 1.941,5.286, 1.65,-.109],
   [.9, 2.679,5.29, 1.961,-.12],
   view(1.17,5),view(.57,5),
-  [1.23, 3.032,4.619, 3.11,-.132],
-  [.65, 3.032,4.619, 3.11,-.132]
+  [1.14, 3.032,4.554, 3.11,-.244],
+  [1.26, 3.032,4.554, 3.22,.149],
+  [.81, 3.032,4.554, 3.22,.149]
 ]
+
+// Unwrap each heading before computing tangents, so the foyer-to-kitchen
+// transition takes the shorter arc across the back of the entrance.
+for (let i=1; i<path.length; i++) {
+  const delta=path[i][3]-path[i-1][3]
+  path[i][3] -= 2*Math.PI*Math.round(delta/(2*Math.PI))
+}
 
 // Use shape-preserving cubic curves to ease into a stop without overshooting
 // the tight corners. Calculate all tangents once before the first walk.

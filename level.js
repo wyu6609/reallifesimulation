@@ -134,7 +134,7 @@ export function createLevels(renderer, scene, camera, pose, wake, showLoading, o
       if (doors) syncBarriers()
     }
     const room = garage.active ? garage.scene : scene
-    const firstPersonOnly = garage.active || pose.y > 3.2 || pose.x < -.92
+    const firstPersonOnly = garage.active || pose.y > 4.94 || pose.x < -2.81
     avatar = body(camera, state, time, dt, room, firstPersonOnly)
     sound.update(state, night, time, time)
     // Ignition phases, exhaust, the lamp sweep and mirrors share B1's clock.
@@ -152,6 +152,9 @@ export function createLevels(renderer, scene, camera, pose, wake, showLoading, o
   }
   return {
     enter, leave, update, tap,
+    get phoneScreen() { return body.phoneScreen },
+    setPhone(value) { state.phoneAmount=value },
+    click() { sound.click() },
     draw() { if (garage.active && avatar) garage.draw(camera, avatar) },
     meow() { if (!garage.active && !garage.busy) sound.meow(cat) },
     get active() { return garage.active },
