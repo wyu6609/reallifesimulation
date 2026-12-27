@@ -119,6 +119,13 @@ async function init(){
     if(sampling||continuous)render.observe(sampling&&continuous?elapsed:0);
     continuous=sampling;
     portfolio.update(dt,playing);
+    // Fit both perches and the tunnel between the controls, then return
+    // to the usual lens as the viewer walks away from the watch spot.
+    if(watching){
+      const zoom=Math.min(1,.74+.45*Math.hypot(p.x-watching.x,p.y-watching.y));
+      if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
+      if(zoom===1)watching=null;
+    }
     const animate=levels.update(clock,dt,render.tier,moving,outside);
     const at=roomAt(p);
     if(at!==roomID){roomID=at;$('room').textContent=at===stops.length?'B1 garage':stops[at].name}
@@ -245,6 +252,7 @@ async function init(){
   if(view==='fridge')Object.assign(motion.pose,fridgePose);
   if(view==='bath-entry')Object.assign(motion.pose,bathEntryPose);
   if(detailViews.has(view))Object.assign(motion.pose,detailViews.get(view));
+  let watching=view==='zoomies'?detailViews.get(view):null;
   if(view==='laundry')laundry.reset(true);
   if(view==='window')lookOutside();
   levels.update(0,.0167,render.tier,false,outside);

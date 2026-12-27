@@ -13,7 +13,7 @@ A first-person apartment walkthrough with a guided tour, four cats and an intera
 - Look closer at the [fridge magnets](https://wyu6609.github.io/reallifesimulation/?view=magnets) and [coffee station](https://wyu6609.github.io/reallifesimulation/?view=coffee).
 - Tap the temperature and choose **Look outside** to [visit the living room window](https://wyu6609.github.io/reallifesimulation/?view=window). The building lights and night sky are drawn directly on the glass with the apartment shader.
 - [Open-Meteo](https://open-meteo.com/) supplies Jersey City conditions every 15 minutes. The weather panel refreshes independently of the view and uses no device location.
-- At the living room desk, Shadow sleeps in the top sling and Snowball hops down from the lower one for a stroll.
+- [Watch Snowball’s zoomies](https://wyu6609.github.io/reallifesimulation/?view=zoomies) through the blue tunnel and up both cat trees. Snowball returns to the lower hammock for a break while Shadow sleeps above.
 - Use **Desk** (G), **Phone** (E), or tap either monitor nearby to open the [portfolio](https://www.yuwilliam.com/). Use Z to enlarge, then Escape to step back. The embedded site loads on demand.
 - Face the inside of the front door and press F or use the room menu to enter B1. Tap the SUV doors, hood or liftgate. Use G or Return upstairs to go back.
 - Open settings for sound and graphics. Auto adjusts resolution while moving. Eco reduces rendering cost and High favors detail.

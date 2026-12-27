@@ -77,11 +77,27 @@ test('The range, sofa and both cat trees share one wall all the way to the windo
   assert.ok(near[1]-bar[3]<.05 && near[3]<=sofa[1] && sofa[3]<=far[1])
   assert.ok(far[3]<livingWindow[1],'the window tower clears the glass')
   const walk=setup(target,target,{style:{}},()=>{},()=>{})
-  Object.assign(walk.pose,{x:sofa[2]+.8,y:(sofa[1]+sofa[3])/2,yaw:-Math.PI/2})
+  // Start in the aisle between the blue tunnel and the sofa.
+  Object.assign(walk.pose,{x:sofa[2]+.38,y:(sofa[1]+sofa[3])/2,yaw:-Math.PI/2})
   handlers.keydown({code:'KeyW',preventDefault(){}})
   for(let i=0;i<15;i++)walk.update(.1)
   handlers.keyup({code:'KeyW'})
   assert.ok(walk.pose.x>=sofa[2]+.18 && walk.pose.x<sofa[2]+.25,'movement stops at the new sofa edge')
+})
+
+test('Both chairs face the counter, leaving the bedroom free and a path around the tunnel',()=>{
+  const hits=(x,y)=>walls.some(([a,b,c,d])=>x>a-.18 && x<c+.18 && y>b-.18 && y<d+.18)
+  const chairs=walls.filter(([a,b,c,d])=>a<0 && b>livingStart && d<5.5 && a>-2.3 && c<-.8)
+  assert.equal(chairs.length,2)
+  assert.ok(hits(-1.92,5.165) && hits(-1.205,5.165))
+  assert.ok(!hits(2.709,5.778))
+  assert.ok(hits(-1.16,6.6))
+  for(const x of [-1.85,-.5]){
+    for(let y=5.8;y<7.16;y+=.02)assert.ok(!hits(x,y))
+  }
+  for(const y of [5.8,7.15]){
+    for(let x=-1.85;x<-.49;x+=.02)assert.ok(!hits(x,y))
+  }
 })
 
 test('The kitchen column clears the desk, both cat slings and the middle of the window',()=>{

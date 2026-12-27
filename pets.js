@@ -7,7 +7,7 @@ import { createCats } from './src/cats.js'
 export function createPets(scene, cache) {
   const cats = createCats(scene, cache)
   const hits = []
-  const floorRoute = new Sphere(new Vector3(-1.06,.71,-6.89),1.46)
+  const route = new Sphere(new Vector3(-1.18,1,-6.5),2.5)
   let moving = false
   const frustum = new Frustum(), clip = new Matrix4()
   for (const cat of cats) {
@@ -29,8 +29,8 @@ export function createPets(scene, cache) {
         pet.walk.sample(time)
         pet.bounds.center.copy(root.position)
         pet.bounds.center.y += .2
-        // Keep a view of the floor ticking even while the hammock is offscreen.
-        if (eye.x<.78 && eye.z<-4.4 && frustum.intersectsSphere(floorRoute)) active = true
+        // Keep the clock running if a sprint or a tree jump could enter view.
+        if (frustum.intersectsSphere(route) && visibleAcrossPartition(eye,-3.1,-8.2,.65,-4.8)) active = true
       }
       // Neither the vanity nor its reflected view can see the animals.
       // Absolute time keeps Loki's glance synced even across room changes.

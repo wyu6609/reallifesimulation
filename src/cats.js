@@ -344,8 +344,13 @@ function poseTail(tail, t, love, draped, sleeper, walk) {
       tilt += i<6 ? .24 : .065
       yaw -= .057*i
       yaw = lerp(yaw, -.19-.091*i+.13*wave, walk.stand)
-      const perch = walk.perch
-      tilt = lerp(tilt, .94+.19*wave-.31*walk.air + .58*perch, walk.stand)
+      // A running cat uses its tail as a counterbalance. Lower and straighten
+      // it inside the tube, then curl it upright on the compact tree tops.
+      const sprint = walk.stride*(1-walk.perch)
+      const low = Math.max(walk.trail,walk.tube)
+      yaw = lerp(yaw, .05*wave, low) + walk.curl*(.68+.123*i)+.38*walk.crouch*(1-low)*(1-walk.perch)
+      const angle = .94+.17*wave-.31*walk.air+.58*walk.perch-.36*sprint-.19*walk.crouch*(1-walk.perch)
+      tilt = lerp(tilt, lerp(angle,.09+.045*wave,low), walk.stand)
     }
     tail[i].position.set(x,y,z)
     tail[i].rotation.set(tilt,yaw,0,'YXZ')
@@ -435,7 +440,7 @@ function makeCat(id, material, contact, shared, parts, model) {
       elevation=lerp(elevation,weight*(clamp(-Math.atan2(up,range),-.86,.22)-basePitch),rate)
     }
     torso.position.y=9.1+4.86*sit+.19*breath+(walk?.lift ?? 0)
-    torso.rotation.set(-.49*sit+(walk?.pitch ?? 0),0,sleeper ? PI-.15 : 0)
+    torso.rotation.set(-.49*sit+(walk?.pitch ?? 0),0,sleeper ? PI-.15 : walk?.bank ?? 0)
     torso.scale.y=1+.018*breath
     if (sleeper) {
       sleepingPaws(legs, breath, time, love)

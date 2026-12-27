@@ -65,7 +65,7 @@ test('Taps through the bedroom and walk-in closet clear the new openings but sto
   }
 })
 
-test('Snowball clears the desk, lands, takes a walk and returns to the lower hammock', () => {
+test('Snowball runs both ways through the tube and lands on each tree, sofa and hammock', () => {
   const scene = new Scene(), camera = new PerspectiveCamera(82, 1.4)
   const pets = createPets(scene)
   const cat = scene.getObjectByName('Snowball'), shadow = scene.getObjectByName('Shadow')
@@ -74,37 +74,64 @@ test('Snowball clears the desk, lands, takes a walk and returns to the lower ham
   const previous = home.clone()
   camera.position.set(-.84, 1.55, -5.24)
   camera.lookAt(-1, .89, -6.96)
-  let landed = false, walked = 0, jumping = false
-  for (let i=0; i<=660; i++) {
-    pets.update(i/30, 1/30, camera, i%2===0)
+  const landings = [
+    new Vector3(-2.669,1.674,-5.217), new Vector3(-2.41,.444,-6.35),
+    new Vector3(-2.669,1.412,-7.814), home
+  ]
+  const crossings = []
+  let distance = 0, contact = 0
+  for (let i=0; i<=27*60; i++) {
+    pets.update(i/60,1/60,camera,i%2===0)
     const p = cat.position
-    assert.ok(p.distanceTo(previous)<.17, 'no discontinuous jumps')
-    assert.ok(p.y>=-1e-8 && p.y<1.3)
+    assert.ok(p.distanceTo(previous)<.105, 'no discontinuous jumps')
+    assert.ok(p.y>=0 && p.y<1.9)
     assert.ok(shadow.position.equals(upper))
-    if (p.y===0) {
-      assert.ok(p.x>-1.5 && p.x<-.46 && p.z> -7.21 && p.z< -5.68)
-      if (previous.y===0) walked+=p.distanceTo(previous)
-      landed = true
-    } else if (p.y>.25 && p.y<1) jumping = true
+    if (p.y<.05 && previous.y<.05) {
+      distance+=p.distanceTo(previous)
+      assert.ok(p.x> -2 && p.x<.49 && p.z> -7.25 && p.z< -5.64)
+      if (Math.abs(p.z+6.6)<.2 && (p.x+1.16)*(previous.x+1.16)<0) {
+        assert.ok(Math.abs(p.z+6.6)<.01 && p.y>=.01)
+        crossings.push(Math.sign(p.x-previous.x))
+      }
+    }
+    if (contact<landings.length && p.equals(landings[contact])) contact++
     previous.copy(p)
   }
-  assert.ok(landed && jumping && walked>2.75)
+  assert.ok(distance>15)
+  assert.deepEqual(crossings,[-1,-1,1])
+  assert.equal(contact,4)
   assert.ok(home.equals(cat.position))
   assert.equal(pets.moving,false)
+
+  // The nose, paws and trailing tail must fit the 19 cm bore at both rims.
+  const mesh = cat.children.find(child=>child.isSkinnedMesh)
+  const v = new Vector3()
+  for (const time of [6.13,6.3,6.49,6.61,8.84,9.2,9.26,18.93,19.2,19.48]) {
+    camera.position.set(.32,1.5,-6.6)
+    camera.lookAt(-1.16,.2,-6.6)
+    pets.update(time,1/60,camera,false)
+    assert.ok(cat.visible)
+    cat.updateMatrixWorld(true)
+    for (let j=0;j<mesh.geometry.attributes.position.count;j++) {
+      mesh.getVertexPosition(j,v).applyMatrix4(mesh.matrixWorld)
+      if (v.x< -1.54 || v.x> -.78 || Math.abs(v.z+6.60)>.22) continue
+      assert.ok(Math.hypot(v.y-.2,v.z+6.60)<.19,'tube clearance at '+time)
+    }
+  }
 
   // Jump ahead from an offscreen interval. A narrow camera sees the cat on
   // the floor but excludes its old perch, so stale culling bounds would fail.
   camera.fov = 25
   camera.updateProjectionMatrix()
-  camera.position.set(-1.48, 1.43, -5.68)
-  camera.lookAt(-.69,.2,-6.48)
-  pets.update(33+10.82, 1/60, camera, true)
+  camera.position.set(.25,1.35,-5.462)
+  camera.lookAt(-.01,.2,-7.05)
+  pets.update(27+17.75,1/60,camera,true)
   assert.ok(cat.visible && pets.moving)
   assert.ok(!shadow.visible)
   const mouth = cat.getObjectByName('Mouth')
   scene.updateMatrixWorld(true)
   const direction = mouth.parent.getWorldPosition(new Vector3()).sub(camera.position).normalize()
   assert.equal(pets.tap(new Raycaster(camera.position, direction)),true)
-  pets.update(33+11.02,.2,camera,true)
+  pets.update(27+17.95,.2,camera,true)
   assert.ok(mouth.scale.x>.9)
 })
