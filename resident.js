@@ -44,7 +44,7 @@ export function createResident(scene) {
   const animate = createCompanion(anchor)
   const resident = anchor.children[0]
   anchor.add(floorContact())
-  const bounds = new T.Box3(new T.Vector3(1.26,0,-7.42),new T.Vector3(2.02,1.94,-6.72))
+  const bounds = new T.Box3(new T.Vector3(1.26,0,islandSeat.z-.35),new T.Vector3(2.02,1.94,islandSeat.z+.35))
   const projection = new T.Matrix4(), frustum = new T.Frustum()
   const hits = []
   let last = -Infinity

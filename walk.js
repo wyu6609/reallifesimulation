@@ -13,6 +13,7 @@ export const detailViews = new Map([
   ['cabinets', {x:-1.933, y:3.953, yaw:-2.88, pitch:-.306}],
   ['range', {x:-.904, y:3.561, yaw:-1.51, pitch:-.211}],
   ['sink', {x:-1.612, y:3.35, yaw:-.22, pitch:-.44}],
+  ['drawers', {x:2.468, y:7.467, yaw:-1.353, pitch:-.697}],
   ['doors', {x:2.19, y:6.56, yaw:3.185, pitch:-.231}],
   ['counter', {x:-1.445, y:6.42, yaw:-2.901, pitch:-.32}],
   ['hallway', {x:-.737, y:3.82, yaw:2.126, pitch:-.276}],
@@ -33,7 +34,7 @@ export const stops = [
   { name: 'Living room',    x: .268,  y: 5.187, yaw: -.859, pitch: -.215 },
   { name: 'Bedroom',        x: 1.868, y: 5.254, yaw: .09,   pitch: -.22 },
   { name: 'Walk-in closet', x: 3.162, y: 5.18, yaw: 3.17, pitch: -.166 },
-  { name: "Standing desk", x: 2.448, y: 6.25, yaw: -.953, pitch: -.319 },
+  { name: "Standing desk", x: 2.448, y: 6.25, yaw: -1.043, pitch: -.339 },
   { name: 'Front door', x: -.035, y: 2.414, yaw: 3.197, pitch: -.225 },
   { name: 'Computer desk',x: -.355, y: 6.494, yaw: .03, pitch: -.196 }
 ]
