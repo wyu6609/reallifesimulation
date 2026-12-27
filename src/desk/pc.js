@@ -179,22 +179,20 @@ export function addGamingPC(b) {
     panel(-0.255, 0.2, z, 0.01, 0.011, 0.013)
     return pc.localToWorld(new THREE.Vector3(-0.259, 0.2, z))
   })
-  // Motherboard I/O above the graphics card. Keep the front headset
-  // sockets free. The green line-out carries stereo, USB-A supplies 5 V.
+  // Rear audio feeds the powered 2.1 system. The camera's USB lead
+  // shares the main monitor's sleeve as far as the desk tray.
   panel(-0.2265, 0.322, -0.041, 0.003, 0.134, 0.045, steel)
   const audio = (x, radius, length, color) => {
     b.cyl(pc, x, 0.278, -0.03, radius, radius, length, color, 10).rotation.z = Math.PI / 2
   }
   audio(-0.230, 0.0065, 0.004, 0x8bc85c)
   audio(-0.240, 0.005, 0.016, black)
-  audio(-0.252, 0.0036, 0.008, graphite)
+  audio(-0.252, 0.0036, 0.008, 0x809c74)
   panel(-0.230, 0.332, -0.052, 0.004, 0.016, 0.008, 0x94a2bc)
   panel(-0.241, 0.332, -0.052, 0.018, 0.015, 0.007, black)
   panel(-0.253, 0.332, -0.052, 0.006, 0.008, 0.006, graphite)
-  const speakerPorts = {
-    line: pc.localToWorld(new THREE.Vector3(-0.256, 0.278, -0.03)),
-    usb: pc.localToWorld(new THREE.Vector3(-0.256, 0.332, -0.052)),
-  }
+  const lineOut = pc.localToWorld(new THREE.Vector3(-0.256, 0.278, -0.03))
+  const cameraPort = pc.localToWorld(new THREE.Vector3(-0.256, 0.332, -0.052))
   // PSU rear exhaust, rocker switch and IEC connector. The cable is
   // routed from the end of this boot to the under-desk distribution strip.
   panel(-0.226, 0.096, 0.055, 0.002, 0.064, 0.125, steel)
@@ -205,5 +203,5 @@ export function addGamingPC(b) {
   panel(-0.242, 0.098, 0.031, 0.022, 0.019, 0.026)
   panel(-0.2565, 0.098, 0.031, 0.007, 0.014, 0.015, graphite)
   const powerPort = pc.localToWorld(new THREE.Vector3(-0.26, 0.098, 0.031))
-  return { displayPorts, speakerPorts, powerPort, updateFans, glass }
+  return { displayPorts, lineOut, cameraPort, powerPort, updateFans, glass }
 }

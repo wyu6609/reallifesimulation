@@ -1,0 +1,29 @@
+#location {
+  position:fixed;
+  left:var(--l);
+  top:var(--t);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+#location #rooms {position:static}
+#room {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#conditions {min-height:48px;gap:8px;padding:0 14px;white-space:nowrap}
+#conditions svg,#outdoors svg {color:var(--gold)}
+#outdoors header {margin-bottom:15px}
+#outdoors .close svg {color:inherit}
+#outdoors .reading {display:flex;align-items:center;gap:14px;padding:18px 0;border-block:1px solid var(--edge)}
+#outdoors .reading svg {width:42px;height:42px;stroke-width:1.45}
+#forecast {font-size:20px;line-height:1.28;font-weight:600;letter-spacing:-.02em}
+#outdoors small {display:block;font-size:13px;color:#dacfd4;line-height:1.44}
+#outdoors #breeze:not(:empty) {margin-top:5px}
+#outdoors footer {margin-top:14px}
+#outdoors a {color:var(--gold);text-underline-offset:3px}
+#lookOutside {margin-top:17px;background:var(--gold);color:var(--ink);width:100%}
+.using-portfolio #location {visibility:hidden}
+@media(pointer:coarse),(max-width:760px){
+  #location {flex-direction:column;align-items:flex-start;gap:6px}
+  #location #conditions {min-height:38px;font-size:13px;gap:6px;padding:0 11px}
+  #conditions svg {width:17px;height:17px}
+}
+@media(max-width:350px){#location #rooms{font-size:13px;padding:0 7px;gap:4px}}

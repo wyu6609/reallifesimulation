@@ -1,14 +1,18 @@
+import {createWeather} from './weather.js';
+import {createConditions} from './conditions.js';
+import {createStudio} from './studio.js';
 import {createDesk} from './desk.js';
 import {createPortfolio} from './portfolio.js';
 import {Raycaster,Vector2} from 'three';
 import {createView} from './render.js';
-import {stops,setup} from './walk.js';
+import {stops,setup,windowPose} from './walk.js';
 import {createResident} from './resident.js';
 import {createPets} from './pets.js';
 import {createLevels} from './level.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('view'),load=$('load'),nav=$('navigation'),options=$('settings'),action=$('garageAction');
+const outdoors=$('outdoors');
 const params=new URLSearchParams(location.search);
 function loading(text,percent){
   load.hidden=!text; load.style.pointerEvents=text?'auto':'none';
@@ -21,13 +25,21 @@ function toast(message){
   clearTimeout(timeout);timeout=setTimeout(()=>notice.hidden=true,1450);
 }
 async function init(){
+  const present=createConditions();
+  const getWeather=createWeather(()=>{
+    present(getWeather());
+    dirty=true;
+    wake();
+  });
+  let busy=false,playing=false,continuous=false,last=0,roomID=-1,clock=0,idleTimer=0,dirty=true;
+  let prepared=false;
+  present(getWeather());
   const render=await createView(canvas);
   const {scene,renderer,camera}=render;
-  let busy=false,playing=false,continuous=false,last=0,roomID=-1,clock=0,idleTimer=0,dirty=true;
   const ray=new Raycaster(),point=new Vector2();
   function wake(){
     if(idleTimer){clearTimeout(idleTimer);idleTimer=0}
-    if(busy||document.hidden||nav.open||options.open)return;
+    if(!prepared||busy||document.hidden||nav.open||options.open||outdoors.open)return;
     busy=true;requestAnimationFrame(frame);
   }
   const triangle=$('playIcon').getAttribute('d');
@@ -51,6 +63,7 @@ async function init(){
   loading('Preparing the apartment',60);
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const resident=createResident(scene),pets=createPets(scene);
+  const studio=createStudio(scene);
   const desk=createDesk(scene,wake);
   const portfolio=createPortfolio({canvas,camera,motion,wake,levels,desk});
   $('computer').onclick=()=>portfolio.open('desk');
@@ -77,7 +90,7 @@ async function init(){
   }
   function frame(time){
     busy=false;
-    if(document.hidden||nav.open||options.open||levels.busy){last=0;return}
+    if(document.hidden||nav.open||options.open||outdoors.open||levels.busy){last=0;return}
     const elapsed=last?time-last:0;
     const dt=elapsed?Math.min(elapsed*.001,.1):.01667;last=time;clock+=dt;
     const p=motion.pose;
@@ -86,7 +99,9 @@ async function init(){
     if(sampling||continuous)render.observe(sampling&&continuous?elapsed:0);
     continuous=sampling;
     portfolio.update(dt,playing);
-    const animate=levels.update(clock,dt,render.tier,moving);
+    const outside=getWeather();
+    present(outside);
+    const animate=levels.update(clock,dt,render.tier,moving,outside);
     const at=roomAt(p);
     if(at!==roomID){roomID=at;$('room').textContent=at===stops.length?'B1 garage':stops[at].name}
     const hide=!(levels.active||nearDoor()&&!playing);
@@ -96,12 +111,16 @@ async function init(){
     }
     const deskLive=desk.update(clock,dt,camera,render.tier<2);
     const active=resident.update(clock,dt,camera,render.tier<2);
+    studio.update(clock,dt,camera,render.tier<2);
     const live=pets.update(clock,dt,camera,render.tier<2);
-    render.draw(p,dirty,animate||portfolio.animating);dirty=false;
+    const delay=render.draw(p,outside,time*.001,dirty,animate||portfolio.animating);dirty=false;
     portfolio.project();
     if(moving||animate||portfolio.animating||(pets.moving&&!portfolio.active))wake();
     else if(!portfolio.active&&(deskLive||active||live))idleTimer=setTimeout(wake,render.tier<2?45:27);
-    else last=0;
+    else {
+      last=0;
+      if(!portfolio.active && delay)idleTimer=setTimeout(wake,delay);
+    }
   }
   function goDown(){if(levels.active||levels.busy)return;motion.stop();motion.clear();levels.enter()}
   function jumpTo(index){
@@ -109,6 +128,14 @@ async function init(){
     // Step back on portrait screens so both hammock rims fit beside the PC.
     if(index===8 && camera.aspect<.86)
       Object.assign(motion.pose,{x:-.438,y:5.423,yaw:.004,pitch:-.189});
+  }
+  function lookOutside(){
+    if(levels.busy)return;
+    if(outdoors.open)outdoors.close();
+    if(levels.active)levels.leave();
+    motion.jump(3);
+    Object.assign(motion.pose,windowPose);
+    canvas.focus();
   }
   function visit(index){
     if(levels.busy)return;
@@ -138,7 +165,9 @@ async function init(){
   function open(dialog){if(levels.busy)return;motion.clear();last=0;dialog.showModal()}
   $('rooms').onclick=()=>{buttons.forEach((b,i)=>b.setAttribute('aria-current',String(i===roomID)));open(nav)};
   $('options').onclick=()=>open(options);
-  for(const d of [nav,options]){
+  $('conditions').onclick=()=>{present(getWeather());open(outdoors)};
+  $('lookOutside').onclick=lookOutside;
+  for(const d of [nav,options,outdoors]){
     d.querySelector('button').onclick=()=>d.close();
     d.addEventListener('close',()=>{last=0;wake()});
     d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});
@@ -172,7 +201,7 @@ async function init(){
   });
   window.addEventListener('resize',()=>{render.resize();wake()});
   window.addEventListener('keydown',e=>{
-    if(nav.open||options.open||portfolio.active||e.repeat||levels.busy)return;
+    if(nav.open||options.open||outdoors.open||portfolio.active||e.repeat||levels.busy)return;
     if(e.key==='?')open(options);
     if(e.key==='Escape'&&playing)motion.stop();
     if(e.code==='KeyF'&&!playing&&!levels.active&&nearDoor())goDown();
@@ -184,10 +213,12 @@ async function init(){
   const view=params.get('view');
   const jump=({bathroom:1,kitchen:2,living:3,bedroom:4,closet:5,studio:6,desk:6,foyer:7,entrance:7,computer:8,pc:8})[view];
   if(Number.isInteger(jump))jumpTo(jump);
-  levels.update(0,.0167,render.tier,false);
+  if(view==='window')lookOutside();
+  levels.update(0,.0167,render.tier,false,getWeather());
   loading('Lighting the rooms',90);
   if(renderer.extensions.has('KHR_parallel_shader_compile'))await renderer.compileAsync(scene,camera);
   else renderer.compile(scene,camera);
+  prepared=true;
   if(view==='garage')goDown();
   else {loading(null);if(view==='phone'||view==='portfolio')portfolio.open(view==='phone'?'phone':'desk');wake()}
   setTimeout(()=>$('hint').style.opacity='0',5800);

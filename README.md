@@ -9,6 +9,8 @@ A first-person apartment walkthrough with a guided tour, four cats and an intera
 - Drag to look. Walk with WASD or use the touch joystick. Arrow keys turn the camera.
 - Start the tour to look inside the bathroom on the right first. Walk or drag to take over.
 - Choose a room at the top left. Tap the companion or a cat to get a reaction.
+- Tap the temperature and choose **Look outside** to [see the courtyard and tracks](https://wyu6609.github.io/reallifesimulation/?view=window). The exterior approximates the view near Journal Square. The train is stationary.
+- [Open-Meteo](https://open-meteo.com/) supplies current Jersey City weather every 15 minutes. Cloud cover, visibility, wind and precipitation affect the view. The app labels cached readings and uses local daylight when offline. No device location is needed.
 - At the living room desk, Shadow sleeps in the top sling and Snowball hops down from the lower one for a stroll.
 - Use **Desk** (G), **Phone** (E), or tap either monitor nearby to open the [portfolio](https://www.yuwilliam.com/). Use Z to enlarge, then Escape to step back. The embedded site loads on demand.
 - Face the inside of the front door and press F or use the room menu to enter B1. Tap the SUV doors, hood or liftgate. Use G or Return upstairs to go back.

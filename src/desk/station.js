@@ -160,12 +160,12 @@ function workbench(scene, area, contactMaterial) {
   return { box, cyl, pipe, put, group, label, shadow, zone, bake }
 }
 
-// The local +Z axis points onto the desktop, from either the rear or the right edge.
-function clamp(b, x, z, yaw) {
-  const p = b.group(x, 0.76, z, yaw)
-  b.box(p, 0, 0.009, 0.022, 0.123, 0.018, 0.16, 0x242330, 0.004)
-  b.box(p, 0, -0.052, -0.012, 0.092, 0.119, 0.022, 0x171621, 0.003)
-  b.box(p, 0, -0.106, 0.033, 0.092, 0.015, 0.109, 0x242330, 0.003)
+// Keep the thin back jaw inside the gap between the desktop and the wall.
+function clamp(b, x) {
+  const p = b.group(x, 0.76, 0.121)
+  b.box(p, 0, 0.009, 0.066, 0.123, 0.018, 0.156, 0x242330, 0.004)
+  b.box(p, 0, -0.052, -0.007, 0.092, 0.119, 0.012, 0x171621, 0.003)
+  b.box(p, 0, -0.106, 0.039, 0.092, 0.015, 0.102, 0x242330, 0.003)
   b.cyl(p, 0, -0.073, 0.051, 0.03, 0.028, 0.012, 0x3f3b4b, 12)
   b.cyl(p, 0, -0.115, 0.051, 0.008, 0.008, 0.078, 0x7a7584, 10)
   b.cyl(p, 0, -0.154, 0.051, 0.022, 0.027, 0.026, 0x171621, 8)
@@ -178,8 +178,8 @@ function link(b, from, to) {
   return [p, delta.length()]
 }
 
-function monitorArm(b, display, anchorX, bendX, bendY, port, trackY) {
-  clamp(b, anchorX, 0.169, 0)
+function monitorArm(b, display, anchorX, bendX, bendY) {
+  clamp(b, anchorX)
   const base = new THREE.Vector3(anchorX, 0.827, 0.205)
   const elbow = new THREE.Vector3(bendX, bendY, 0.269)
   const wrist = display.localToWorld(new THREE.Vector3(0, 0, -0.115))
@@ -208,44 +208,31 @@ function monitorArm(b, display, anchorX, bendX, bendY, port, trackY) {
       b.cyl(display, side * 0.05, y, -0.065, 0.004, 0.004, 0.003, 0x88889a, 6).rotation.x = Math.PI / 2
     }
   }
-  // Follow the arm past its clamp, then the clips under the back edge.
-  // The two leads stay on separate tracks until they turn down to the GPU.
-  const guide = anchorX + 0.047
+  // A sleeve follows each arm and passes through a grommet into the
+  // full-width cable tray. Mains and signal leads split inside the tray.
+  const guide = anchorX + 0.089
+  b.cyl(hardware, guide, .76, .246, .019, .019, .006, 0x171621, 12)
   b.box(display, 0, -0.074, -0.057, 0.021, 0.014, 0.024, 0x141420, 0.002)
   b.pipe(
     hardware,
     0x242333,
-    0.004,
+    0.006,
     display.localToWorld(new THREE.Vector3(0, -0.074, -0.067)).toArray(),
     [wrist.x, wrist.y - 0.079, wrist.z],
     [elbow.x, elbow.y - 0.04, elbow.z],
-    [base.x - 0.044, 0.805, 0.207],
-    [base.x, 0.796, 0.156],
-    [guide, 0.759, 0.121],
-    [guide, trackY, 0.122],
-    [guide * .76, trackY - .016, 0.144],
-    [-.125, trackY - .03, .182],
-    [port.x - .055, .45, .21],
-    [port.x - .055, port.y + .088, .216],
-    [port.x - .043, port.y + .009, port.z - .021],
-    port.toArray(),
+    [base.x - 0.044, 0.805, 0.246],
+    [base.x, 0.798, 0.263],
+    [guide - .016, .794, .251],
+    [guide, .769, .246],
+    [guide, .633, .246],
   )
 }
 
-function monitors(b, maps, [mainPort, leftPort], powerPort) {
+function monitors(b, maps) {
   const primary = b.group(0.015, 1.114, 0.473)
   const left = b.group(-0.625, 1.156, 0.638, 0.49)
-  monitorArm(b, primary, 0.22, -0.09, 0.887, mainPort, 0.641)
-  monitorArm(b, left, -0.389, -0.651, 0.919, leftPort, 0.624)
-  const rack=b.group(0,0,0)
-  b.box(rack,-.082,.543,.223,.473,.044,.087,0x232331,.006)
-  for(const x of [-.28,.12]) b.box(rack,x,.596,.215,.014,.096,.013,0x272b30)
-  for(const x of [-.25,-.186,-.122,-.058,.006,.07]) {
-    b.box(rack,x,.567,.223,.045,.004,.047,0x181924,.002)
-    b.box(rack,x,.572,.223,.027,.009,.024,0x0d0e1e,.002)
-  }
-  b.pipe(rack,0x191921,.005,powerPort.toArray(),
-    [powerPort.x-.052,powerPort.y,powerPort.z-.016],[-.132,-.088,.245],[-.132,.354,.213],[-.132,.471,.213],[-.18,.535,.209])
+  monitorArm(b, primary, 0.22, -0.09, 0.887)
+  monitorArm(b, left, -0.389, -0.651, 0.919)
   // Clip-on webcam over the top bezel. The front lens faces the player.
   b.box(primary,0,.197,-.021,.064,.012,.061,0x191920,.003)
   b.box(primary,0,.213,-.024,.022,.028,.017,0x3f3f49,.004)
@@ -410,7 +397,7 @@ function mechanicalKeyboard(b, p) {
   }
 }
 
-function peripherals(b, speakerPorts) {
+function peripherals(b) {
   const p = b.group(0, 0.76, -.211)
   b.box(p, 0.006, 0.003, 0.796, 0.963, 0.006, 0.412, 0x433e5a, 0.002)
   const mat = texture(1024, 432, (ctx, w, h) => {
@@ -456,19 +443,14 @@ function peripherals(b, speakerPorts) {
   b.box(mouse, 0, 0.045, -0.025, 0.011, 0.013, 0.027, 0x313340, 0.004)
   b.box(mouse, 0, 0.051, -0.025, 0.004, 0.002, 0.015, 0xb4ffff, 0, true)
 
-  for (const [x,z,angle,port] of [[-.798,.558,.415,speakerPorts.line],[.484,.518,-.24,speakerPorts.usb]]) {
-    const unit = speaker(b,p,x,z,angle)
-    unit.scale.setScalar(.62)
-    const jack=unit.localToWorld(new THREE.Vector3(0,.042,-.065)).toArray()
-    b.pipe(b.group(0,0,0),0x171924,.003,jack,[x,.781,.175],[x,.739,.122],
-      [x*.94,.628,.123],[-.12,.589,.164],[-.12,.346,.205],
-      [port.x-.053,port.y+.057,.217],[port.x-.046,port.y,port.z-.02],port.toArray())
-  }
+  speaker(b, p, -.798, .558, .415, -.744, -.352)
+  speaker(b, p, .484, .518, -.24, .419, -.336)
   return {matBudget:halfCanvas(mat), ...keyboard}
 }
 
-function speaker(b, p, x, z, yaw) {
+function speaker(b, p, x, z, yaw, guide, drop) {
   const spk = b.group(x, 0, z, yaw, p)
+  spk.scale.setScalar(.62)
   b.shadow(spk, 0, 0.0004, 0, 0.235, 0.226)
   b.box(spk, 0, 0.11, 0, 0.135, 0.22, 0.129, 0x292639, 0.009)
   for (const [y, r] of [
@@ -480,7 +462,100 @@ function speaker(b, p, x, z, yaw) {
     b.cyl(spk, 0, y, 0.076, r * 0.46, r * 0.38, 0.01, 0x1b1925).rotation.x = Math.PI / 2
   }
   b.cyl(spk, 0.047, 0.018, 0.065, 0.002, 0.002, 0.003, 0x9efcff, 8, true).rotation.x = Math.PI / 2
-  return spk
+  // Molded strain relief on each satellite. Route the pair through desk
+  // grommets and under clips on the back of the Blender cable tray.
+  b.cyl(spk, 0, .042, -.075, .009, .007, .024, 0x14141d, 8).rotation.x = Math.PI/2
+  const wire = b.group(0, 0, 0)
+  const boot = spk.localToWorld(new THREE.Vector3(0, .042, -.085))
+  b.cyl(wire, guide, .76, .18, .016, .016, .005, 0x181821, 12)
+  b.cyl(wire, guide, .702, .18, .013, .013, .005, 0x181821, 12)
+  const row = x < 0 ? .616 : .602
+  b.pipe(wire, 0x191924, .0033, boot.toArray(),
+    [boot.x, .781, boot.z-.032], [guide, .771, .202], [guide, .758, .18],
+    [guide, row+.045, .18], [guide, row+.01, .187],
+    [guide+Math.sign(drop-guide)*.058, row, .194],
+    [(guide+drop)/2, row, .194], [drop, row, .194],
+    [drop, .56, .201], [drop, .508, .25], [drop, .466, .26])
+}
+
+// Local coordinates use the same desk frame for the Blender subwoofer and
+// tray, the two angled speakers, and the PC's actual rear-panel sockets.
+function wiring(b, { displayPorts, lineOut, cameraPort, powerPort }) {
+  const rack = b.group(0, 0, 0)
+  const rubber = 0x191922, metal = 0x525365, jacket = 0x272734
+  const cable = (r, ...points) => b.pipe(rack, rubber, r, ...points)
+  const block = (x,y,z,w,h,d,c=metal) => b.box(rack,x,y,z,w,h,d,c)
+  const collar = (x,y,z,r,h,c) => b.cyl(rack,x,y,z,r,r,h,c,10)
+  for (const x of [-.66, -.45, -.23, .044, .29, .39])
+    block(x,.608,.199,.012,.035,.024,jacket)
+
+  // The two downward runs use fabric sleeves with paired retaining bands.
+  // Hidden sections inside the tray and sleeves need no individual tubes.
+  const sub = -.344, pc = -.14
+  for (const x of [sub, pc]) {
+    collar(x,.305,.26,.014,.33,jacket)
+    for (const y of [.154,.451]) collar(x,y,.26,.015,.015,rubber)
+    block(x,.57,.26,.045,.017,.047,jacket)
+  }
+  for (const [port,dx,z] of [
+    [displayPorts[0], -.006, .254], [displayPorts[1], .006, .254], [cameraPort, .006, .266],
+  ]) {
+    const x = pc + dx
+    cable(.0038, [x,.581,z], [x,.46,z])
+    cable(.0038, [x,.15,z], [x,.09,z], [x,port.y+.045,port.z-.05],
+      [port.x-.041,port.y+.006,port.z-.012], [port.x-.019,port.y,port.z], port.toArray())
+  }
+  cable(.0048, [pc-.006,.15,.266], [pc-.02,.08,.266], [pc-.02,-.11,.279],
+    [pc-.009,-.186,.37], [powerPort.x-.034,powerPort.y,.41], powerPort.toArray())
+
+  // Four plugs under the tray, in order: amplifier, computer and displays.
+  b.box(rack,-.034,.555,.36,.468,.045,.081,jacket,.006)
+  for (let i=0; i<6; i++) {
+    const x = -.219+.074*i
+    block(x,.532,.36,.049,.005,.051,rubber)
+    if (i>=4) {
+      for (const dx of [-.006,.006]) block(x+dx,.529,.36,.003,.003,.009,0x050509)
+      continue
+    }
+    block(x,.517,.36,.029,.027,.031)
+    collar(x,.499,.36,.007,.015,rubber)
+    const toX = [sub,pc-.006,x+.024,x+.028][i]
+    const z = i<2 ? .266 : .259
+    cable(.0045, [x,.494,.36], [x,.463,.345], [(x+toX)/2,.445,.309],
+      [toX,.462,z], [toX,i<2 ? .47 : .58,z])
+  }
+  // A single feed behind the tower leaves the walking area clear.
+  block(.329,.037,.113,.081,.127,.014,0xd8d5cb)
+  block(.329,.047,.136,.03,.028,.037,rubber)
+  cable(.005, [.329,.047,.15], [.329,.057,.173], [.329,.129,.183],
+    [.329,.451,.194], [.306,.53,.257], [.251,.555,.354], [.198,.555,.36])
+
+  // The black floor cabinet is baked into the apartment. Fit a flush
+  // amplifier plate against its right face, with white/red satellite outputs.
+  block(-.446,-.098,.405,.006,.279,.133,jacket)
+  for (const y of [.03,-.226]) for (const z of [.349,.461])
+    block(-.443,y,z,.003,.005,.005)
+  function plug(y,z,ring) {
+    collar(-.44,y,z,.009,.008,metal).rotation.z = Math.PI/2
+    collar(-.429,y,z,.007,.016,rubber).rotation.z = Math.PI/2
+    collar(-.42,y,z,.006,.006,ring).rotation.z = Math.PI/2
+    return [-.418,y,z]
+  }
+  for (const [offset, color] of [[-.008,0xe2dfd4],[.008,0xb74040]]) {
+    const jack = plug(.006,.394+offset*2,color)
+    cable(.0033, [sub+offset,.145,.26], [sub+offset,.103,.266],
+      [sub+offset,.039,jack[2]-.054], [-.383,jack[1],jack[2]], jack)
+  }
+  block(-.43,-.192,.373,.029,.025,.033,rubber)
+  cable(.0045, [sub,.146,.25], [sub,.087,.25], [sub,-.124,.272],
+    [-.363,-.186,.358], [-.394,-.192,.373], [-.418,-.192,.373])
+
+  // The short stereo jumper stays visible between the cases, with enough
+  // slack for the molded ends to leave both sockets horizontally.
+  const input = plug(-.066,.441,0x809c74)
+  cable(.0038, input, [-.391,-.066,.441], [-.337,-.108,.431],
+    [-.26,-.143,.408], [-.181,-.122,.376], [-.109,lineOut.y-.01,lineOut.z],
+    [lineOut.x-.02,lineOut.y,lineOut.z], lineOut.toArray())
 }
 
 
@@ -497,10 +572,11 @@ export function buildStation(root, maps) {
   })
   const contactMaterial = new THREE.MeshBasicMaterial({ map: contact, transparent: true, depthWrite: false })
   const b = workbench(root, 'Gaming PC', contactMaterial)
-  const { displayPorts, speakerPorts, powerPort, updateFans, glass } = addGamingPC(b)
+  const pc = addGamingPC(b)
   b.zone('Desk')
-  const { screen, portrait } = monitors(b, maps, displayPorts, powerPort)
-  const { updateKeys, matBudget, legendBudget } = peripherals(b, speakerPorts)
+  const { screen, portrait } = monitors(b, maps)
+  const { updateKeys, matBudget, legendBudget } = peripherals(b)
+  wiring(b, pc)
   b.bake()
-  return {screen, portrait, glass, updateFans, updateKeys, matBudget, legendBudget}
+  return { screen, portrait, glass: pc.glass, updateFans: pc.updateFans, updateKeys, matBudget, legendBudget }
 }

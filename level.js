@@ -6,7 +6,7 @@ import { advanceGait } from './src/navigation.js'
 import { createPlayerBody } from './src/player/body.js'
 import { createSound } from './src/sound.js'
 
-const night = { windSpeed: 3, rain: 0, snow: 0, fog: 0, night: 1 }
+const silentOutside = { windSpeed: 0, day: 0, dusk: 0, clouds: 0, rain: 0, snow: 0, fog: 0, night: 1 }
 const cat = { meow() {} }
 const painted = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
@@ -115,7 +115,7 @@ export function createLevels(renderer, scene, camera, pose, wake, showLoading, o
     return true
   }
 
-  function update(time, dt, tier, moving) {
+  function update(time, dt, tier, moving, outside=silentOutside) {
     quality.tier = tier ?? quality.tier
     if (garage.busy) return false
     dt = Math.min(.1, Math.max(0, dt))
@@ -136,7 +136,11 @@ export function createLevels(renderer, scene, camera, pose, wake, showLoading, o
     const room = garage.active ? garage.scene : scene
     const firstPersonOnly = garage.active || pose.y > 4.94 || pose.x < -2.81
     avatar = body(camera, state, time, dt, room, firstPersonOnly)
-    sound.update(state, night, time, time)
+    if (!garage.active) {
+      skylight.intensity = 1.74 + (.43 - .22 * outside.clouds) * outside.day
+      key.intensity = 1.12 + .18 * outside.dusk
+    }
+    sound.update(state, outside, time, time)
     // Ignition phases, exhaust, the lamp sweep and mirrors share B1's clock.
     // Let the static apartment go to sleep once both feet have settled.
     return garage.active || gait.pace > 0 || gait.stride > 0

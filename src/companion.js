@@ -1047,7 +1047,7 @@ function* buildCompanion(scene, matte, face, prepared) {
     const settle = 1 - press
     const relax = 1 - active
     target.set(
-      home.x + .093 + side * .004 + .01 * active * sin(4.9 * time + side) + .008 * relax,
+      home.x + .136 + side * .004 + .01 * active * sin(4.9 * time + side) + .008 * relax,
       // Key face + 36.8 mm of fingertip reach in local units.
       home.y + upperScale * .0368 + settle * (.003 + side * .001 + .0014 * sweep - .006 * relax),
       home.z + side * (.077 + active * .014 * sweep + .004 * relax) + .004,

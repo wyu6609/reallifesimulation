@@ -78,7 +78,12 @@ dialog::backdrop{background:#19112654}h2{font-size:21px;letter-spacing:-.025em;m
 </symbol><symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
 </defs></svg>
 <canvas id="view" tabindex="0" aria-label="Apartment walkthrough. Move with WASD or the touch joystick. Drag to look around."></canvas>
+<div id="location">
 <button id="rooms" class="glass" aria-label="Choose room" aria-haspopup="dialog"><svg class="mark"><use href="#sun"/></svg><span id="room">Entry</span><svg class="chev" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
+<button id="conditions" class="glass" aria-haspopup="dialog" aria-label="Jersey City weather">
+<svg aria-hidden="true" viewBox="0 0 24 24"><path/></svg><span id="temperature">Weather</span>
+</button>
+</div>
 <div id="tools">
 <button class="glass square" type="button" id="computer" title="View portfolio at desk (G)" aria-keyshortcuts="G" aria-label="Desk View" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4M7 21h10"/></svg><span>Desk</span></button>
 <button class="glass square" id="options" aria-label="Controls and graphics" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
@@ -92,6 +97,13 @@ dialog::backdrop{background:#19112654}h2{font-size:21px;letter-spacing:-.025em;m
 <dialog id="navigation" aria-labelledby="roomTitle">
 <header><h2 id="roomTitle">Go to a room</h2><button class="close" aria-label="Close"><svg><use href="#cross"/></svg></button></header>
 <div id="places"></div></dialog>
+<dialog id="outdoors" aria-labelledby="weatherTitle">
+<header><h2 id="weatherTitle">Jersey City, NJ</h2><button class="close" aria-label="Close"><svg><use href="#cross"/></svg></button></header>
+<div class="reading"><svg aria-hidden="true" viewBox="0 0 24 24"><path/></svg>
+<div><div id="forecast"></div><small id="breeze"></small><small id="readingTime"></small></div></div>
+<button id="lookOutside">Look outside</button>
+<footer><small>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></small>
+<small>Rounded to °F and adapted for the scene.</small></footer></dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
 <header><h2 id="settingsTitle">Walkthrough</h2><button class="close" aria-label="Close"><svg><use href="#cross"/></svg></button></header>
 <p><span class="desktop">Use <b>WASD</b> to walk. Drag or use the arrow keys to look around. Press <b>R</b> to return to the entrance.</span><span class="touch">Move with the joystick. Drag anywhere else in the room to look around.</span></p>
