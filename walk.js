@@ -1,16 +1,20 @@
 // The web camera uses Blender's floor coordinates. Yaw turns right from +Y.
 import walls from './barriers.json' with {type: 'json'}
 
-export const windowPose = {x:-2.388, y:7.55, yaw:.166, pitch:.035}
+export const windowPose = {x:-1.763, y:7.529, yaw:.31, pitch:.035}
 export const fridgePose = {x:.357, y:3.733, yaw:-2.154, pitch:-.116}
 export const bathEntryPose = {x:-.695, y:2.224, yaw:2.116, pitch:-.335}
 // Close-up links keep the guided tour and room menu at their normal eye lines.
 export const detailViews = new Map([
   ['bath-header', {x:-.05, y:1.35, yaw:1.538, pitch:.42}],
   ['hall', {x:.119, y:.615, yaw:.035, pitch:.002}],
-  ['sofa', {x:.31, y:6.95, yaw:-1.618, pitch:-.195}],
-  ['lounge', {x:-2.0364, y:3.1394, yaw:-.62117, pitch:-.05727}],
-  ['counter', {x:-1.61, y:6.31, yaw:-2.21, pitch:-.32}],
+  ['sofa', {x:.31, y:6.57, yaw:-1.605, pitch:-.278}],
+  ['lounge', {x:-1.91, y:3.255, yaw:-.28, pitch:-.091}],
+  ['cabinets', {x:-1.933, y:3.953, yaw:-2.88, pitch:-.306}],
+  ['range', {x:-.904, y:3.561, yaw:-1.51, pitch:-.211}],
+  ['sink', {x:-1.612, y:3.35, yaw:-.22, pitch:-.44}],
+  ['doors', {x:2.19, y:6.56, yaw:3.185, pitch:-.231}],
+  ['counter', {x:-1.445, y:6.42, yaw:-2.901, pitch:-.32}],
   ['tub', {x:1.79, y:1.38, yaw:2.02, pitch:-.285}],
   ['litter', {x:2.21, y:2.34, yaw:-1.48, pitch:-1.12}]
 ])
@@ -20,18 +24,18 @@ export const bathJambX = 1.14
 export const stops = [
   { name: 'Entry',          x: .06,   y: .52,   yaw: -.05,  pitch: -.065 },
   { name: 'Bathroom',       x: .372,  y: 1.36,  yaw: 1.539, pitch: -.18 },
-  { name: 'Kitchen',        x: -1.546, y: 3.39, yaw: -1.493,pitch: -.119 },
-  { name: 'Living room',    x: .234,  y: 5.512, yaw: -.985, pitch: -.159 },
-  { name: 'Bedroom',        x: 1.735, y: 5.132, yaw: .070,  pitch: -.180 },
-  { name: 'Walk-in closet', x: 3.04,  y: 5.056, yaw: 3.157, pitch: -.166 },
+  { name: 'Kitchen',        x: -.795, y: 3.48, yaw: -1.532,pitch: -.174 },
+  { name: 'Living room',    x: .268,  y: 5.187, yaw: -.859, pitch: -.215 },
+  { name: 'Bedroom',        x: 1.868, y: 5.254, yaw: .09,   pitch: -.22 },
+  { name: 'Walk-in closet', x: 3.162, y: 5.18, yaw: 3.17, pitch: -.166 },
   { name: "Standing desk", x: 2.448, y: 6.25, yaw: -.953, pitch: -.319 },
   { name: 'Front door', x: -.035, y: 2.414, yaw: 3.197, pitch: -.225 },
   { name: 'Computer desk',x: -.355, y: 6.494, yaw: .03, pitch: -.196 }
 ]
 
 // Each key = seconds from the previous key, x, y, unwrapped yaw, pitch.
-// Repeated positions hold still while looking around. The narrow gap between
-// the open wardrobe door and bedside chair needs an almost straight crossing.
+// Repeated positions hold still while looking around. Cross the foot of
+// the bed before turning toward the single door into the walk-in closet.
 function view(seconds, index) {
   const s = stops[index]
   return [seconds, s.x, s.y, s.yaw, s.pitch]
@@ -48,38 +52,38 @@ const path = [
   view(1.06,7), view(1.33,7),
   [1.21, -.113,3.252, -2.308, -.192],
   view(1.16,2), view(.9,2),
-  [1.24, -2.305,3.46, -.682,-.254],
-  [.95, -2.543,3.666, -1.45,-.162],
-  [.91, -2.543,3.666, -2.185,-.139],
-  [.35, -2.543,3.666, -2.185,-.139],
-  [1.49, -2.439,3.62, -1.038,-.265],
-  [1.03, -2.285,3.723, .16,-.268],
-  [1.36, -2.198,3.681, 1.821,-.178],
-  [.84, -2.198,3.681, 1.821,-.178],
-  [1.06, -1.35,3.75, .572,-.137],
-  [1.04, -.43,4.057, .091,-.066],
+  [1.24, -1.314,3.49, -.682,-.254],
+  [.95, -1.766,3.54, -1.45,-.162],
+  [.91, -1.766,3.54, -2.185,-.139],
+  [.35, -1.766,3.54, -2.185,-.139],
+  [1.49, -1.703,3.562, -1.038,-.265],
+  [1.03, -1.653,3.616, .16,-.268],
+  [1.36, -1.549,3.583, 1.821,-.178],
+  [.84, -1.549,3.583, 1.821,-.178],
+  [1.06, -1.057,3.648, .572,-.137],
+  [1.04, -.414,3.925, .091,-.066],
   [.88, .042,4.868, -.018,-.104],
   view(1.03,3), view(.45,3),
-  [1.6, -1.145,6.228, -1.212,-.317],
-  [.49, -1.145,6.228, -1.212,-.317],
-  [1.72, -1.198,5.87, .411,-.155],
+  [1.6, -.657,6.087, -1.383,-.367],
+  [.49, -.657,6.087, -1.383,-.367],
+  [1.72, -.881,5.842, .411,-.155],
   view(1.3,8),view(1.24,8),
   [.95, -.118,6.851, .014,-.17],
   [.69, -.118,6.851, .162,-.359],
   [1.03, -.118,6.851, 1.037,-.085],
   [1.36, .204,5.928, 2.564,-.129],
-  [1.05, .309,5.103, 1.834,-.142],
-  [.75, .987,5.092, 1.424,-.137],
+  [1.05, .309,5.305, 1.834,-.142],
+  [.75, .987,5.287, 1.424,-.137],
   view(1.33,4), view(.48,4),
   [1.34, 1.888,6.103, -.343,-.205],
   view(1.55,6),view(2.45,6),
   [1.96, 1.888,6.103, .984,-.307],
-  [1.12, 1.941,5.286, 1.65,-.109],
-  [.9, 2.679,5.29, 1.961,-.12],
+  [1.12, 1.941,5.249, 1.65,-.109],
+  [.9, 2.679,5.201, 1.961,-.12],
   view(1.17,5),view(.57,5),
-  [1.14, 3.032,4.554, 3.11,-.244],
-  [1.26, 3.032,4.554, 3.22,.149],
-  [.81, 3.032,4.554, 3.22,.149]
+  [1.14, 3.156,4.325, 3.11,-.244],
+  [1.26, 3.156,4.325, 3.22,.149],
+  [.81, 3.156,4.325, 3.22,.149]
 ]
 
 // Unwrap each heading before computing tangents, so the foyer-to-kitchen

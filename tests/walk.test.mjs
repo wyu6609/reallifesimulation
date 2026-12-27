@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {setup, stops, fridgePose, windowPose, bathEntryPose, bathJambX, detailViews} from '../walk.js'
+import {bedroomDoor, closetDoor, livingStart} from '../floorPlan.js'
 import walls from '../barriers.json' with {type:'json'}
 import {tubHeight, tubFootHeight} from '../tub.js'
 
@@ -20,9 +21,52 @@ test('The room and detail shortcuts clear the walls and furniture',()=>{
 
 const livingWindow=walls.find(([left,y,right])=>left<0 && right<0 && y===8.42)
 
+test('Finished room dimensions match the plan and both doors open into the bedroom',()=>{
+  const inches = (length,expected) => assert.ok(Math.abs(length/.0254-expected)<.01)
+  const end = livingWindow[1]
+  const exterior = walls.find(([x,y,right])=>x>4 && y===3.05 && right>x)
+  inches(bedroomDoor.left-livingWindow[0],151)
+  inches(end-livingStart,143)
+  inches(exterior[0]-bedroomDoor.right,134)
+  inches(end-closetDoor.y,146)
+  inches(bedroomDoor.end-bedroomDoor.start,36)
+  inches(closetDoor.right-closetDoor.left,36)
+  const partition=walls.filter(([x,,right])=>x===bedroomDoor.left && right===bedroomDoor.right)
+  assert.equal(partition.length,2)
+  assert.equal(partition[0][3],bedroomDoor.start)
+  assert.equal(partition[1][1],bedroomDoor.end)
+  const closet=walls.filter(([,,,y])=>y===closetDoor.y)
+  assert.equal(closet.length,2)
+  assert.equal(closet[0][2],closetDoor.left)
+  assert.equal(closet[1][0],closetDoor.right)
+  assert.ok(walls.some(([x,,end,y])=>x===bedroomDoor.hinge && end===bedroomDoor.tip && y===bedroomDoor.leafEnd))
+  assert.equal(walls.filter(([x,y,right,tip])=>x>2 && right<3.7 && y<closetDoor.y && tip>closetDoor.y).length,1)
+  assert.ok(walls.some(([x,,right,tip])=>x===closetDoor.leafLeft && right===closetDoor.leafRight && tip===closetDoor.tip))
+})
+
+test('A walker can cross the bedroom, enter the closet and reverse out through both doors',()=>{
+  const walk=setup(target,target,{style:{}},()=>{},()=>{})
+  function move(key,frames){
+    handlers.keydown({code:key,preventDefault(){}})
+    for(let i=0;i<frames;i++)walk.update(1/60)
+    handlers.keyup({code:key})
+  }
+  Object.assign(walk.pose,{x:.1,y:5.19,yaw:Math.PI/2})
+  move('KeyW',95)
+  assert.ok(walk.pose.x>3.1)
+  move('KeyD',32)
+  assert.ok(walk.pose.y<4.2)
+  move('KeyA',32)
+  move('KeyS',95)
+  assert.ok(Math.hypot(walk.pose.x-.1,walk.pose.y-5.19)<1e-6)
+  Object.assign(walk.pose,{x:.1,y:4.69})
+  move('KeyW',40)
+  assert.ok(walk.pose.x<bedroomDoor.left)
+})
+
 test('The range, sofa and both cat trees share one wall all the way to the window',()=>{
   const side=walls.find(([x,y,,end])=>x<0 && y===2.32 && end===8.54)
-  const bar=walls.find(([x,y,,end])=>x<0 && y===4.47 && end===5.1)
+  const bar=walls.find(([x,y,,end])=>x<0 && y===4.1578 && end===livingStart)
   assert.ok(side && bar)
   assert.equal(side[2],bar[0])
   assert.equal(livingWindow[0],side[2])
@@ -33,7 +77,7 @@ test('The range, sofa and both cat trees share one wall all the way to the windo
   assert.ok(near[1]-bar[3]<.05 && near[3]<=sofa[1] && sofa[3]<=far[1])
   assert.ok(far[3]<livingWindow[1],'the window tower clears the glass')
   const walk=setup(target,target,{style:{}},()=>{},()=>{})
-  Object.assign(walk.pose,{x:-2,y:(sofa[1]+sofa[3])/2,yaw:-Math.PI/2})
+  Object.assign(walk.pose,{x:sofa[2]+.8,y:(sofa[1]+sofa[3])/2,yaw:-Math.PI/2})
   handlers.keydown({code:'KeyW',preventDefault(){}})
   for(let i=0;i<15;i++)walk.update(.1)
   handlers.keyup({code:'KeyW'})
@@ -41,7 +85,7 @@ test('The range, sofa and both cat trees share one wall all the way to the windo
 })
 
 test('The kitchen column clears the desk, both cat slings and the middle of the window',()=>{
-  const column=walls.find(([x,y,right,end])=>x<0 && right<0 && y===4.38 && end===5.17)
+  const column=walls.find(([x,y,right,end])=>x<0 && right<0 && y===4.0678 && end===4.35)
   assert.ok(column)
   for(const eye of [stops[0],detailViews.get('hall')]){
     // The far edge of the post is the limiting edge when looking left.

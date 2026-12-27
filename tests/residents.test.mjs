@@ -52,6 +52,19 @@ test('The companion is visible at the workstation but hidden behind the bedroom 
   assert.equal(companion.tap(ray), false)
 })
 
+test('Taps through the bedroom and walk-in closet clear the new openings but stop at the jambs', () => {
+  const scene = new Scene(), camera = new PerspectiveCamera(68, 1.6)
+  const companion = createResident(scene)
+  const target = new Vector3(islandSeat.x, 1.24, islandSeat.z)
+  for (const [x,y,clear] of [[.71,5.515,true], [.2,3.115,false], [3,4.3,true], [2.88,4.05,false]]) {
+    camera.position.set(x,1.54,-y)
+    camera.lookAt(target)
+    companion.update(1,1/60,camera,false)
+    const ray = new Raycaster(camera.position, target.clone().sub(camera.position).normalize())
+    assert.equal(companion.tap(ray), clear, 'view from '+x+', '+y)
+  }
+})
+
 test('Snowball clears the desk, lands, takes a walk and returns to the lower hammock', () => {
   const scene = new Scene(), camera = new PerspectiveCamera(82, 1.4)
   const pets = createPets(scene)

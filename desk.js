@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { visibleAcrossPartition } from './floorPlan.js'
 import { buildStation } from './src/desk/station.js'
 import { reduceMotion } from './src/desk/surface.js'
 
@@ -32,11 +33,8 @@ export function createDesk(scene,wake) {
     const eye=camera.position
     camera.updateWorldMatrix(true,false)
     clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-    // The entry can see the monitors. Retain the sliver of the portrait
-    // screen visible on the way through the open bedroom door.
-    const doorway = eye.x>.84 && eye.z < -4.4 && eye.z > -5.5 &&
-      eye.z+(bounds.max.z-eye.z)*(.72-eye.x)/(bounds.min.x-eye.x)>-5.5
-    root.visible=(eye.x<=.84 || doorway) && frustum.setFromProjectionMatrix(clip).intersectsBox(bounds)
+    root.visible=visibleAcrossPartition(eye, bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z) &&
+      frustum.setFromProjectionMatrix(clip).intersectsBox(bounds)
     if(!root.visible) return false
     if(low!==reduced) {
       matBudget(low)

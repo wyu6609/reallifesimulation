@@ -5,6 +5,7 @@ import {createDesk} from './desk.js';
 import {createPortfolio} from './portfolio.js';
 import {Raycaster,Vector2} from 'three';
 import {createView} from './render.js';
+import {bedroomDoor, closetDoor, livingStart} from './floorPlan.js';
 import {stops,setup,windowPose,fridgePose,bathEntryPose,bathJambX,detailViews} from './walk.js';
 import {createResident} from './resident.js';
 import {createPets} from './pets.js';
@@ -75,14 +76,18 @@ async function init(){
     if(levels.active)return stops.length;
     const dx=Math.sin(yaw),dy=Math.cos(yaw);
     if(y<2.94&&(x>bathJambX||(dx>.67&&Math.abs(y+(bathJambX-x)*dy/dx-1.39)<.43)))return 1;
-    if(x>.78&&y>3.05){
-      if(x>2.23&&(y<4.38||(y<5.93&&dy<-.65)))return 5;
+    if(x>(bedroomDoor.left+bedroomDoor.right)/2&&y>3.05){
+      if(y<closetDoor.y)return 5;
+      if(y<closetDoor.y+1.55&&dy<-.65){
+        const atDoor=x+(closetDoor.y-y)*dx/dy;
+        if(atDoor>closetDoor.left&&atDoor<closetDoor.leafLeft)return 5;
+      }
       if(y>6.03&&dx<-.20&&x<2.7)return 6;
       return 4;
     }
     if(y<2.84&&dy<-.74&&x<.72)return 7;
     if(y>5.4&&x>-.99&&x<.72&&dy>.82)return 8;
-    if(y>4.57)return 3;
+    if(y>livingStart)return 3;
     if(y>2.32&&(x<-.22||dx<-.56))return 2;
     return 0;
   }

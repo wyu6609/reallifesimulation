@@ -2,7 +2,7 @@
 
 [Enter the apartment](https://wyu6609.github.io/reallifesimulation/) · [Visit Loki at the desk](https://wyu6609.github.io/reallifesimulation/?view=studio) · [Computer and hammocks](https://wyu6609.github.io/reallifesimulation/?view=computer) · [Explore B1](https://wyu6609.github.io/reallifesimulation/?view=garage)
 
-A first-person apartment walkthrough with a guided tour, four cats and an interactive garage. The Blender interior uses metre-scale estimates from a video walkthrough. No raw footage is included. The player, companion, cats, garage and audio come from [Simulation](https://github.com/wyu6609/simulation/tree/d0b6ed46ca862c357a7ef7a04e958cab4d0ed8c4). The bedroom adapts the companion's rig for a standing keyboard and synchronizes Loki's head turns with her typing and breaks.
+A first-person apartment walkthrough with a guided tour, four cats and an interactive garage. The Blender interior follows the apartment plan for the living room (12′7″ × 11′11″) and bedroom (11′2″ × 12′2″). Both bedroom door openings are estimated at 36 inches. The remaining dimensions are estimates from the plan and video walkthrough. No raw footage is included. The player, companion, cats, garage and audio come from [Simulation](https://github.com/wyu6609/simulation/tree/d0b6ed46ca862c357a7ef7a04e958cab4d0ed8c4). The bedroom adapts the companion's rig for a standing keyboard and synchronizes Loki's head turns with her typing and breaks.
 
 ## Explore
 
@@ -26,7 +26,7 @@ npm test
 npm run dev
 ```
 
-The client decodes the Blender mesh from `home.bin.gz` with the ranges in `groups.json`. The static geometry has baked lighting. The room bounds live in `barriers.json`. Camera motion uses a floor plane with positive Y going into the apartment. Three.js maps this to negative Z. The garage loads on first entry. Its moving vehicle panels update the walker's collision bounds.
+The client decodes the Blender mesh from `home.bin.gz` with the ranges in `groups.json`. The static geometry has baked lighting. The room bounds live in `barriers.json`. The door positions in `floorPlan.js` also control visibility and interaction through the openings. Use `?view=cabinets`, `?view=range`, `?view=sink` and `?view=doors` to check the new layout. Camera motion uses a floor plane with positive Y going into the apartment. Three.js maps this to negative Z. The garage loads on first entry. Its moving vehicle panels update the walker's collision bounds.
 
 Tests cover the route, keyboard and joystick input, character visibility, cat behavior, and garage transitions with simulated browser services. Check graphics, sound and responsiveness on actual devices before drawing performance conclusions.
 

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bedroomDoor, closetDoor, visibleAcrossPartition } from './floorPlan.js'
 import { createCompanion } from './src/companion.js'
 import { islandSeat } from './src/island.js'
 
@@ -36,17 +37,6 @@ function floorContact() {
   return shadow
 }
 
-// A hall view can reach the bedroom only through its doorway. Project the
-// outer corners of the workstation onto the wall and retain a small margin.
-function roomVisible(eye) {
-  if (eye.x >= .72) return eye.z < -3.03
-  if (eye.z < -5.51) return false
-  const d = .72-eye.x
-  const near = eye.z + (-6.72-eye.z)*d/(2.02-eye.x)
-  const far = eye.z + (-7.42-eye.z)*d/(1.26-eye.x)
-  return near > -5.51 && far < -4.57
-}
-
 export function createResident(scene) {
   const anchor = new T.Group()
   anchor.name = 'Bedroom workstation'
@@ -61,7 +51,7 @@ export function createResident(scene) {
 
   function update(time,dt,camera,low) {
     const eye = camera.position
-    if (roomVisible(eye)) {
+    if (visibleAcrossPartition(eye, bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z)) {
       camera.updateWorldMatrix(true,false)
       projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
       anchor.visible = frustum.setFromProjectionMatrix(projection).intersectsBox(bounds)
@@ -84,9 +74,18 @@ export function createResident(scene) {
   function tap(raycaster) {
     const ray=raycaster.ray
     if (!anchor.visible || !ray.intersectsBox(bounds)) return false
-    if (ray.origin.x < .84) {
-      const z=ray.origin.z+(.84-ray.origin.x)*ray.direction.z/ray.direction.x
-      if (z < -5.48 || z > -4.657) return false
+    const {origin, direction}=ray
+    if (origin.x < bedroomDoor.right) {
+      // A ray towards the desk must clear both jambs and the open leaf.
+      const yAt = x => -origin.z - Math.max(0,x-origin.x)*direction.z/direction.x
+      if (yAt(bedroomDoor.left) < bedroomDoor.start || yAt(bedroomDoor.right) > bedroomDoor.end ||
+          yAt(bedroomDoor.hinge) < bedroomDoor.leafEnd) return false
+    } else if (-origin.z < closetDoor.y) {
+      const x=origin.x+(-closetDoor.y-origin.z)*direction.x/direction.z
+      if (x < closetDoor.left || x > closetDoor.leafLeft) return false
+    } else if (origin.x > closetDoor.leafRight && -origin.z < closetDoor.tip) {
+      const y=-origin.z-(closetDoor.leafRight-origin.x)*direction.z/direction.x
+      if (y < closetDoor.tip) return false
     }
     // Only pay for a precise skin/garment test on a tap inside the broad box.
     resident.updateWorldMatrix(true,true)

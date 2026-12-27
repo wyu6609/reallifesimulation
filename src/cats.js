@@ -308,7 +308,7 @@ export function createCats(scene, cache) {
 // Contact surfaces in the reconstructed layout, in Three.js (Y-up) space.
 // Each character is still skinned independently, with one shared material.
 const homes = {
-  Ninja:    { x:-2.475, y:.920, z:-4.675, yaw:PI-.084, seated:true,  shadow:[.79,.63] },
+  Ninja:    { x:-1.434, y:.920, z:-4.3628, yaw:PI-.084, seated:true,  shadow:[.79,.63] },
   Snowball: { x:-1.166, y:1.133, z:-7.618, yaw:1.28, seated:false, shadow:[.65,.70] },
   Loki:     { ...islandCat, yaw: Math.atan2(islandSeat.x-islandCat.x,islandSeat.z-islandCat.z),
               seated:true, shadow:[.79,.65] },

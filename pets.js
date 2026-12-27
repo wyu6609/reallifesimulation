@@ -1,19 +1,6 @@
 import { Frustum, Matrix4, Sphere, Vector3 } from 'three'
+import { visibleAcrossPartition } from './floorPlan.js'
 import { createCats } from './src/cats.js'
-
-// A segment from the eye to the padded silhouette must pass through the
-// bedroom doorway. Test both X faces of the silhouette, including the tail.
-function inRoom(eye, p) {
-  const wall = .78
-  if (eye.x > wall && eye.z > -2.96) return false
-  if ((eye.x - wall) * (p.x - wall) >= 0) return true
-  const a = (wall-eye.x)/(p.x-eye.x-.32)
-  const b = (wall-eye.x)/(p.x-eye.x+.32)
-  const dz = p.z-eye.z
-  const min = eye.z + Math.min(a*(dz-.32), b*(dz-.32))
-  const max = eye.z + Math.max(a*(dz+.32), b*(dz+.32))
-  return min < -4.55 && max > -5.52
-}
 
 // The apartment meshes contain baked colours. On a possible hit, test them
 // against the same ray so a tap can't pet a cat through a partition or desk.
@@ -47,7 +34,9 @@ export function createPets(scene, cache) {
       }
       // Neither the vanity nor its reflected view can see the animals.
       // Absolute time keeps Loki's glance synced even across room changes.
-      root.visible = inRoom(eye, root.position) && frustum.intersectsSphere(pet.bounds)
+      const {x,z}=root.position
+      root.visible = visibleAcrossPartition(eye, x-.32, z-.32, x+.32, z+.32) &&
+        frustum.intersectsSphere(pet.bounds)
       if (root.visible) {
         active = true
         if (pet.walk?.moving) moving = true

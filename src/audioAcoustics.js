@@ -15,7 +15,7 @@ export function footfall({ x, z }, pace = 1, variation = Math.random(), garage =
 
 export function windowAcoustics({ x, z }, yaw) {
   const mix = z < -3.05 ? clamp(.5 + (x - .78) / 1.6) : 0
-  let dx = (-2.23 + 4.64 * mix - x) * .45, dz = -8.42 - z
+  let dx = (-1.95 + 4.10 * mix - x) * .45, dz = -8.42 - z
   let level = 1, cutoff = 9600 - 4400 * clamp((-dz - 1) / 5)
   if (onTile(x, z)) {
     // Direct the muffled outdoor sound through the open bathroom door.
@@ -23,8 +23,8 @@ export function windowAcoustics({ x, z }, yaw) {
     dz = -1.39 - z
     level = .64
     cutoff = 1900
-  } else if (z > -4.38) {
-    const hall = clamp((z + 4.38) / 2.8)
+  } else if (z > -4.7116) {
+    const hall = clamp((z + 4.7116) / 2.8)
     level -= .2 * hall
     cutoff -= 2200 * hall
   }
