@@ -3,7 +3,7 @@ import './portfolio.css'
 
 const website = new URL('https://www.yuwilliam.com/')
 
-export function createPortfolio({canvas, camera, motion, wake, levels, desk}) {
+export function createPortfolio({canvas, camera, motion, wake, apartment, desk}) {
   const $ = id => document.getElementById(id)
   $('tools').insertAdjacentHTML('afterbegin',`
     <button id="phone" class="glass square" aria-haspopup="dialog" aria-keyshortcuts="E"
@@ -73,7 +73,7 @@ export function createPortfolio({canvas, camera, motion, wake, levels, desk}) {
     wake()
   }
   function open(which='desk') {
-    if (mode || levels.busy || (levels.active && which==='desk') || document.querySelector('dialog[open]')) return false
+    if (mode || document.querySelector('dialog[open]')) return false
     motion.stop()
     motion.clear()
     mode=which
@@ -88,7 +88,7 @@ export function createPortfolio({canvas, camera, motion, wake, levels, desk}) {
     zoom.querySelector('span').textContent=mode==='phone'?'Enlarge':'Read portfolio'
     setZoom(mode==='read')
     navigate()
-    levels.click?.()
+    apartment.click()
     return true
   }
   function lens(fov) {
@@ -107,7 +107,7 @@ export function createPortfolio({canvas, camera, motion, wake, levels, desk}) {
       Object.assign(motion.pose,savedPose)
       savedPose=null
     }
-    if (mode==='phone') levels.setPhone(0)
+    if (mode==='phone') apartment.setPhone(0)
     amount=0
     lens(walkingLens())
     mode=''
@@ -136,17 +136,17 @@ export function createPortfolio({canvas, camera, motion, wake, levels, desk}) {
   // Handle messages only from the original site in our visible reader.
   window.addEventListener('message',event=>{
     if (!mode || monitor.hidden || event.origin!==website.origin || event.source!==frame.contentWindow) return
-    if (event.data==='simulation:click') levels.click?.()
+    if (event.data==='simulation:click') apartment.click()
     if (document.activeElement!==frame) return
     if (event.data==='simulation:escape') exit()
     if (event.data==='simulation:zoom') toggleZoom()
   })
   window.addEventListener('keydown',event=>{
-    if (event.ctrlKey||event.altKey||event.metaKey||levels.busy||document.hidden) return
+    if (event.ctrlKey||event.altKey||event.metaKey||document.hidden) return
     const code=event.code
     if (!mode) {
       if (document.querySelector('dialog[open]') || !$('load').hidden) return
-      if (code!=='KeyE' && code!=='KeyZ' && (code!=='KeyG'||levels.active)) return
+      if (code!=='KeyE' && code!=='KeyZ' && code!=='KeyG') return
     } else if (!['Escape','KeyZ','KeyE','KeyF','KeyG','KeyR'].includes(code)) return
     event.preventDefault()
     event.stopImmediatePropagation()
@@ -163,11 +163,11 @@ export function createPortfolio({canvas, camera, motion, wake, levels, desk}) {
     return p.x> -1.65 && p.x<.72 && p.y>5.38 && p.y<7.78 && Math.cos(p.yaw)>.44
   }
   function update(dt, playing) {
-    const hidden=!!mode || playing || levels.active || !nearDesk()
+    const hidden=!!mode || playing || !nearDesk()
     if (prompt.hidden!==hidden) prompt.hidden=hidden
     if (mode==='phone') {
       amount=reduced.matches ? 1 : Math.min(1,amount+dt*2.65)
-      levels.setPhone(amount)
+      apartment.setPhone(amount)
       const base=walkingLens()
       const target=innerHeight<480 ? 61 : 47
       lens(base+(target-base)*amount*amount*(3-2*amount))
@@ -179,13 +179,13 @@ export function createPortfolio({canvas, camera, motion, wake, levels, desk}) {
   }
   function project() {
     if (!mode || enlarged) return
-    const panel=mode==='phone'?levels.phoneScreen:desk.screen
+    const panel=mode==='phone'?apartment.phoneScreen:desk.screen
     if (mode==='phone' && (amount<.68 || !panel?.parent.visible)) return
     position(panel,innerWidth,innerHeight)
     if(monitor.hidden) monitor.hidden=false
   }
   function tap(ray) {
-    if (mode || levels.active || !nearDesk()) return false
+    if (mode || !nearDesk()) return false
     hits.length=0
     ray.intersectObject(desk.screen,false,hits)
     if (!hits.length && desk.portrait) ray.intersectObject(desk.portrait,false,hits)

@@ -5,9 +5,9 @@ function onTile(x, z) {
   return x >= .82 && z <= -.12 && z >= -2.94
 }
 
-export function footfall({ x, z }, pace = 1, variation = Math.random(), garage = false) {
+export function footfall({ x, z }, pace = 1, variation = Math.random()) {
   return {
-    surface: garage ? 'concrete' : onTile(x, z) ? 'tile' : 'wood',
+    surface: onTile(x, z) ? 'tile' : 'wood',
     level: 0.68 + 0.27 * pace + 0.05 * variation,
     rate: 0.96 + 0.02 * pace + 0.04 * variation,
   }

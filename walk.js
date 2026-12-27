@@ -6,6 +6,7 @@ export const fridgePose = {x:.357, y:3.733, yaw:-2.154, pitch:-.116}
 export const bathEntryPose = {x:-.695, y:2.224, yaw:2.116, pitch:-.335}
 // Close-up links keep the guided tour and room menu at their normal eye lines.
 export const detailViews = new Map([
+  ['front-door', {x:-.15055, y:1.63052, yaw:3.27452, pitch:-.26154}],
   ['bath-header', {x:-.05, y:1.35, yaw:1.538, pitch:.42}],
   ['hall', {x:.27, y:.615, yaw:-.007, pitch:.002}],
   ['sofa', {x:.31, y:6.57, yaw:-1.605, pitch:-.278}],
@@ -28,6 +29,7 @@ export const detailViews = new Map([
   ['coffee', {x:-2.132, y:3.30, yaw:Math.PI, pitch:-.615}],
   ['breakfast', {x:-1.857, y:3.969, yaw:-3.095, pitch:-.287}],
   ['tub', {x:1.79, y:1.38, yaw:2.02, pitch:-.285}],
+  ['tub-end', {x:2.814, y:.366, yaw:-1.342, pitch:-.745}],
   ['litter', {x:2.21, y:2.34, yaw:-1.48, pitch:-1.12}]
 ])
 // The hall closet fronts are on x=.54, 60 cm in front of the bath jamb.
@@ -130,7 +132,6 @@ function curve(i, j, t) {
 }
 
 const radius = .18
-let obstacles=walls
 
 const codes = {
   KeyW:1, KeyS:2, KeyA:4, KeyD:8,
@@ -143,9 +144,9 @@ function clampPitch(value) {
 export function setup(canvas, stick, knob, wake, onTour) {
   let doorBlocker
   function blocked(x,y) {
-    if(obstacles===walls && doorBlocker?.(x,y)) return true
-    for (let i=0; i<obstacles.length; ++i) {
-      const w = obstacles[i]
+    if(doorBlocker?.(x,y)) return true
+    for (let i=0; i<walls.length; ++i) {
+      const w = walls[i]
       if (x>w[0]-radius && x<w[2]+radius && y>w[1]-radius && y<w[3]+radius) return true
     }
     return false
@@ -234,8 +235,8 @@ export function setup(canvas, stick, knob, wake, onTour) {
     const side=((bits>>3)&1)-((bits>>2)&1)+stickX
     const forward=(bits&1)-((bits>>1)&1)-stickY
     if (side || forward) {
-      // Take shorter steps over the apron. Keep the tour and B1 at normal speed.
-      const crossing=obstacles===walls && pose.x>1.88 && pose.x<3 && pose.y<1.20
+      // Take shorter steps over the apron. Keep the tour at normal speed.
+      const crossing=pose.x>(pose.y<.52 ? 1.50 : 1.88) && pose.x<3 && pose.y<1.20
       const scale=(crossing ? .78 : 1.92)*dt/Math.max(1,Math.sqrt(side*side+forward*forward))
       // The short substeps prevent clipping through thin doors. Resolve each
       // axis independently so glancing contact slides along the surface.
@@ -255,7 +256,7 @@ export function setup(canvas, stick, knob, wake, onTour) {
         e.target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) ||
         document.querySelector('dialog[open]')) return
     if (e.code==='KeyR') {
-      if (!e.repeat && obstacles===walls) jump(0)
+      if (!e.repeat) jump(0)
       return
     }
     const mask=codes[e.code]
@@ -358,7 +359,6 @@ export function setup(canvas, stick, knob, wake, onTour) {
       if (typeof invert==='boolean') invertY=invert
     },
     onFirstLook(callback){firstLook=callback},
-    setDoorBlocker(test){doorBlocker=test},
-    setBounds(rects){clear();stop();obstacles=rects||walls}
+    setDoorBlocker(test){doorBlocker=test}
   }
 }

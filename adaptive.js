@@ -1,4 +1,4 @@
-// Only sample successive frames requested by active movement or B1.
+// Only sample successive frames requested by active movement.
 // Paused tabs, modal dialogs and idle animations must not lower the resolution.
 export function createFrameMonitor() {
   let average, samples, slow, fast, severe

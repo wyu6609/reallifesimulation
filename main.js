@@ -10,13 +10,13 @@ import {stops,setup,windowPose,fridgePose,bathEntryPose,bathJambX,detailViews} f
 import {createResident} from './resident.js';
 import {createPets} from './pets.js';
 import {napPreview, hutArrival} from './src/windowCat.js';
-import {createLevels} from './level.js';
+import {createApartment} from './apartment.js';
 import {createLaundry} from './src/laundry.js';
 import {createLookControls} from './src/lookControls.js';
 import './src/lookControls.css';
 
 const $=id=>document.getElementById(id);
-const canvas=$('view'),load=$('load'),nav=$('navigation'),options=$('settings'),action=$('garageAction');
+const canvas=$('view'),load=$('load'),nav=$('navigation'),options=$('settings'),action=$('laundryAction');
 const outdoors=$('outdoors');
 const params=new URLSearchParams(location.search);
 function loading(text,percent){
@@ -67,26 +67,17 @@ async function init(){
   const look=createLookControls({onChange:motion.setTouchLook});
   motion.onFirstLook(look.onTouchLook);
   motion.setDoorBlocker(laundry.blocked);
-  const levels=createLevels(renderer,scene,camera,motion.pose,wake,loading,(down,rects)=>{
-    motion.setBounds(rects);
-    camera.near=down?.035:.028;camera.updateProjectionMatrix();
-    $('tour').hidden=down;
-    $('computer').hidden=down;
-    action.querySelector('kbd').textContent=down?'G':'F';
-    roomID=-1;last=0;dirty=true;
-    canvas.focus();
-  });
+  const apartment=createApartment(scene,camera,motion.pose,wake);
   loading('Preparing the apartment',60);
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const resident=createResident(scene),pets=createPets(scene);
   const studio=createStudio(scene);
   const desk=createDesk(scene,wake);
-  const portfolio=createPortfolio({canvas,camera,motion,wake,levels,desk});
+  const portfolio=createPortfolio({canvas,camera,motion,wake,apartment,desk});
   $('computer').onclick=()=>portfolio.open('desk');
   $('tools').insertBefore($('computer'),$('phone'));
   $('phone').insertAdjacentHTML('beforeend','<span>Phone</span>');
   function roomAt({x,y,yaw}){
-    if(levels.active)return stops.length;
     const dx=Math.sin(yaw),dy=Math.cos(yaw);
     if(y<2.94&&(x>bathJambX||(dx>.67&&Math.abs(y+(bathJambX-x)*dy/dx-1.39)<.43)))return 1;
     if(x>(bedroomDoor.left+bedroomDoor.right)/2&&y>3.05){
@@ -109,20 +100,15 @@ async function init(){
     if(y>2.32&&(x<-.22||dx<-.56))return 2;
     return 0;
   }
-  function nearDoor(){
-    const p=motion.pose;
-    return p.y<1.54&&p.x<.70&&Math.cos(p.yaw)<-.39;
-  }
   function frame(time){
     busy=false;
-    if(document.hidden||nav.open||options.open||outdoors.open||levels.busy){last=0;return}
+    if(document.hidden||nav.open||options.open||outdoors.open){last=0;return}
     const elapsed=last?time-last:0;
     const dt=elapsed?Math.min(elapsed*.001,.1):.01667;last=time;clock+=dt;
     const p=motion.pose;
     const moving=!portfolio.active&&motion.update(dt);
-    const sampling=moving||levels.active;
-    if(sampling||continuous)render.observe(sampling&&continuous?elapsed:0);
-    continuous=sampling;
+    if(moving||continuous)render.observe(moving&&continuous?elapsed:0);
+    continuous=moving;
     portfolio.update(dt,playing);
     // Ease out of the close-up as soon as the viewer walks away.
     if(watching){
@@ -137,19 +123,14 @@ async function init(){
         if(zoom===1)watching=null;
       }
     }
-    const animate=levels.update(clock,dt,render.tier,moving,outside);
+    const animate=apartment.update(clock,dt,outside);
     const at=roomAt(p);
-    if(at!==roomID){roomID=at;$('room').textContent=at===stops.length?'B1 garage':stops[at].name}
-    const swinging=!levels.active&&laundry.update(dt);
-    let label='';
-    if(levels.active)label='Return upstairs';
-    else if(!playing&&!portfolio.active)label=nearDoor()?'Enter B1 garage':laundry.prompt(p);
+    if(at!==roomID){roomID=at;$('room').textContent=stops[at].name}
+    const swinging=laundry.update(dt);
+    const label=playing||portfolio.active?'':laundry.prompt(p);
     if(label&&actionLabel.textContent!==label)actionLabel.textContent=label;
     const hide=!label;
     if(action.hidden!==hide)action.hidden=hide;
-    if(levels.active){
-      levels.draw();portfolio.project();wake();return;
-    }
     const deskLive=desk.update(clock,dt,camera,render.tier<2);
     const active=resident.update(clock,dt,camera,render.tier<2);
     studio.update(clock,dt,camera,render.tier<2);
@@ -160,7 +141,6 @@ async function init(){
     else if(!portfolio.active&&(deskLive||active||live))idleTimer=setTimeout(wake,render.tier<2?45:27);
     else last=0;
   }
-  function goDown(){if(levels.active||levels.busy)return;laundry.reset();motion.stop();motion.clear();levels.enter()}
   function jumpTo(index){
     laundry.reset();
     motion.jump(index);
@@ -169,18 +149,13 @@ async function init(){
       Object.assign(motion.pose,{x:-.438,y:5.423,yaw:.004,pitch:-.189});
   }
   function lookOutside(){
-    if(levels.busy)return;
     if(outdoors.open)outdoors.close();
-    if(levels.active)levels.leave();
     jumpTo(3);
     Object.assign(motion.pose,windowPose);
     canvas.focus();
   }
   function visit(index){
-    if(levels.busy)return;
     if(nav.open)nav.close();
-    if(index===stops.length){goDown();return}
-    if(levels.active)levels.leave();
     jumpTo(index);canvas.focus();
   }
   const icons=[
@@ -193,15 +168,14 @@ async function init(){
   'M4 3h16v11H4zM12 14v4m-4 0h8M2 21h20',
   'M3 20h18M5 20V4h14v16M8 20V7h8v13M13 13h.2',
   'M3 4h18v12H3zM12 16v4M7 20h10M6 8h3m-3 3h5',
-  'M3 21V8l9-5 9 5v13M7 21V10h10v11m-10-7h10m-10 4h10'
   ];
-  const buttons=[...stops,{name:'B1 garage'}].map((s,i)=>{
+  const buttons=stops.map((s,i)=>{
     const b=document.createElement('button');
     b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'+s.name;
     b.onclick=()=>visit(i);
     $('places').append(b);return b;
   });
-  function open(dialog){if(levels.busy)return;look.dismissHint();motion.clear();last=0;dialog.showModal()}
+  function open(dialog){look.dismissHint();motion.clear();last=0;dialog.showModal()}
   $('rooms').onclick=()=>{buttons.forEach((b,i)=>b.setAttribute('aria-current',String(i===roomID)));open(nav)};
   $('options').onclick=()=>open(options);
   $('conditions').onclick=()=>{refreshWeather();open(outdoors)};
@@ -212,13 +186,10 @@ async function init(){
     d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});
   }
   $('tour').onclick=()=>{if(playing)motion.stop();else motion.tour();canvas.focus()};
-  function nearbyAction(){
-    if(playing||portfolio.active||levels.busy)return;
-    if(levels.active)levels.leave();
-    else if(nearDoor())goDown();
-    else if(laundry.prompt(motion.pose))toggleLaundry();
+  function useLaundry(){
+    if(!playing&&!portfolio.active&&laundry.prompt(motion.pose))toggleLaundry();
   }
-  action.onclick=()=>{nearbyAction();canvas.focus()};
+  action.onclick=()=>{useLaundry();canvas.focus()};
   const quality=$('quality').querySelectorAll('button');
   const notes={Auto:'Adjusts resolution as you walk.',Eco:'Reduces GPU load and battery use.',High:'Uses a higher resolution for sharper details.'};
   for(const b of quality)b.onclick=()=>{
@@ -235,24 +206,22 @@ async function init(){
   canvas.addEventListener('pointerdown',e=>{pointer=e.pointerId;x0=e.clientX;y0=e.clientY;moved=false});
   canvas.addEventListener('pointermove',e=>{if(pointer===e.pointerId&&Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>8)moved=true});
   canvas.addEventListener('pointerup',e=>{
-    if(e.pointerId!==pointer||levels.busy||portfolio.active||moved||e.button!==0)return;
+    if(e.pointerId!==pointer||portfolio.active||moved||e.button!==0)return;
     const r=canvas.getBoundingClientRect();
     point.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
     ray.setFromCamera(point,camera);
-    if(levels.active)toast(levels.tap(ray));
-    else if(!playing&&laundry.hit(motion.pose,ray))toggleLaundry();
-    else if(pets.tap(ray))levels.meow();
+    if(!playing&&laundry.hit(motion.pose,ray))toggleLaundry();
+    else if(pets.tap(ray))apartment.meow();
     else if(!portfolio.tap(ray))resident.tap(ray);
     wake();
   });
   window.addEventListener('resize',()=>{render.resize();wake()});
   window.addEventListener('keydown',e=>{
-    if(nav.open||options.open||outdoors.open||portfolio.active||e.repeat||levels.busy)return;
+    if(nav.open||options.open||outdoors.open||portfolio.active||e.repeat)return;
     if(e.key==='?')open(options);
     if(e.key==='Escape'&&playing)motion.stop();
-    if(e.code==='KeyF'&&!levels.active&&!e.ctrlKey&&!e.metaKey&&!e.altKey)nearbyAction();
-    if(e.code==='KeyR'&&!levels.active&&!e.ctrlKey&&!e.metaKey&&!e.altKey)laundry.reset();
-    if((e.code==='KeyG'||e.code==='KeyR')&&levels.active)levels.leave();
+    if(e.code==='KeyF'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)useLaundry();
+    if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)laundry.reset();
   });
   document.addEventListener('visibilitychange',()=>{last=0;if(!document.hidden)refreshWeather();wake()});
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();motion.clear()});
@@ -267,14 +236,15 @@ async function init(){
   const outingOffset=view==='nap'?napPreview:view==='hut'?hutArrival:0;
   if(view==='laundry')laundry.reset(true);
   if(view==='window')lookOutside();
-  levels.update(0,.0167,render.tier,false,outside);
+  apartment.update(0,.0167,outside);
   loading('Lighting the rooms',90);
   if(renderer.extensions.has('KHR_parallel_shader_compile'))await renderer.compileAsync(scene,camera);
   else renderer.compile(scene,camera);
   prepared=true;
-  if(view==='garage')goDown();
-  else {loading(null);if(view==='phone'||view==='portfolio')portfolio.open(view==='phone'?'phone':'desk');wake()}
-  if(!levels.busy&&!portfolio.active)look.showHint();
+  loading(null);
+  if(view==='phone'||view==='portfolio')portfolio.open(view==='phone'?'phone':'desk');
+  wake();
+  if(!portfolio.active)look.showHint();
   setTimeout(()=>$('hint').style.opacity='0',5800);
 }
 init().catch(err=>{

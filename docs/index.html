@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#282232">
 <title>Real Life Simulation</title>
-<meta name="description" content="Explore a 3D apartment in Journal Square, meet four cats and take a tour of the garage.">
+<meta name="description" content="Walk through a 3D apartment in Journal Square, meet four cats and explore the interactive desks.">
 <link rel="icon" href="./favicon.ico?v=2" type="image/vnd.microsoft.icon" sizes="16x16 32x32 48x48 64x64">
 <link rel="icon" href="./3jsq-32.png?v=2" type="image/png" sizes="32x32">
 <link rel="icon" href="./3jsq-192.png?v=2" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Real Life Simulation">
-<meta property="og:description" content="Explore a 3D apartment in Journal Square, meet four cats and take a tour of the garage.">
+<meta property="og:description" content="Walk through a 3D apartment in Journal Square, meet four cats and explore the interactive desks.">
 <meta property="og:url" content="https://wyu6609.github.io/reallifesimulation/">
 <meta property="og:image" content="https://wyu6609.github.io/reallifesimulation/3jsq-share.png?v=2">
 <meta property="og:image:type" content="image/png">
@@ -58,8 +58,7 @@ dialog::backdrop{background:#19112654}h2{font-size:21px;letter-spacing:-.025em;m
 @media (pointer:coarse),(max-width:700px){.touch{display:inline!important}.desktop,#hint{display:none!important}#stick{display:flex}#tour{left:auto;right:var(--r);transform:none}#tools{gap:7px}.square{width:44px;height:44px;min-height:44px}#rooms{min-height:46px;padding:0 10px;gap:8px}#rooms .mark{width:26px;height:26px}#rooms span{font-size:14px}:root{--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));--t:max(14px,env(safe-area-inset-top))}}
 @media(max-height:480px){#places{grid-template-columns:repeat(2,1fr)}#navigation{width:min(450px,92vw)}#places button{padding:0 8px;font-size:14px}dialog{padding:14px}header{margin-bottom:8px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#garageAction{position:fixed;bottom:calc(var(--b) + 62px);left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:28px}
-#garageAction svg{color:var(--gold)}
+#laundryAction{position:fixed;bottom:calc(var(--b) + 62px);left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:28px}
 #sound{margin-top:12px;width:100%;border:1px solid var(--edge)}
 #notice{pointer-events:none;position:fixed;top:calc(var(--t) + 72px);left:50%;transform:translateX(-50%);padding:10px 17px;border-radius:22px;white-space:nowrap;font-size:14px}
 #computer svg{color:var(--gold)}
@@ -67,8 +66,9 @@ dialog::backdrop{background:#19112654}h2{font-size:21px;letter-spacing:-.025em;m
 #navigation{width:min(416px,calc(100vw - 32px))}
 #places{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 #places button{font-weight:500;background:#fff7ef0c;min-height:52px;padding:0 12px;text-align:left}
+#places button:last-child:nth-child(odd){grid-column:1/-1}
 #places button[aria-current=true]{background:#ffda921c;border-color:#f3bf7b9e}
-#rooms,#tools button,#tour,#garageAction,#deskAction{box-shadow:inset 0 1px #ffffff12,0 4px 18px #1f14162b}
+#rooms,#tools button,#tour,#laundryAction,#deskAction{box-shadow:inset 0 1px #ffffff12,0 4px 18px #1f14162b}
 #tools button:active,#rooms:active,#tour:active,#deskAction:active{background:#58483e}
 @media (hover:hover){#places button:hover{background:#7b685f66}}
 @media (max-width:520px){#places button{padding:0 7px;gap:6px;font-size:13px}#navigation{padding:14px}#places button svg{width:17px;margin:0}}
@@ -89,11 +89,11 @@ dialog::backdrop{background:#19112654}h2{font-size:21px;letter-spacing:-.025em;m
 @media(max-width:350px){#rooms span{font-size:12px}}
 @media(max-width:372px){#tools #full{display:none}body #rooms{max-width:calc(100vw - var(--l) - var(--r) - 151px)}}
 
-@media(pointer:coarse),(max-width:700px){#garageAction{left:auto;right:var(--r);transform:none;font-size:14px;padding:0 13px}#garageAction kbd{display:none}}
+@media(pointer:coarse),(max-width:700px){#laundryAction{left:auto;right:var(--r);transform:none;font-size:14px;padding:0 13px}#laundryAction kbd{display:none}}
 </style>
-  <script type="module" crossorigin src="./assets/index-DbhJ12An.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/three-0TCA5dot.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-BRXAUHGq.css">
+  <script type="module" crossorigin src="./assets/index-B3xtHaKU.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/three-CErptB0w.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-ExLXX-kL.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -114,7 +114,7 @@ dialog::backdrop{background:#19112654}h2{font-size:21px;letter-spacing:-.025em;m
 <div id="hint"><kbd>WASD</kbd> Move <b>·</b> Drag to look</div>
 <div id="stick"><div id="knob"></div></div>
 <button id="tour" class="glass"><svg viewBox="0 0 18 18"><path id="playIcon" d="M3 2Q3 0 5 1L16 8Q18 9 16 10L5 17Q3 18 3 16Z"/></svg><span>Start tour</span></button>
-<button id="garageAction" class="glass" hidden><kbd>F</kbd><span>Enter B1 garage</span></button>
+<button id="laundryAction" class="glass" hidden><kbd>F</kbd><span>Open laundry</span></button>
 <div id="notice" class="glass" role="status" hidden></div>
 <dialog id="navigation" aria-labelledby="roomTitle">
 <header><h2 id="roomTitle">Go to a room</h2><button class="close" aria-label="Close"><svg><use href="#cross"/></svg></button></header>
@@ -129,7 +129,7 @@ dialog::backdrop{background:#19112654}h2{font-size:21px;letter-spacing:-.025em;m
 <dialog id="settings" aria-labelledby="settingsTitle">
 <header><h2 id="settingsTitle">Walkthrough</h2><button class="close" aria-label="Close"><svg><use href="#cross"/></svg></button></header>
 <p><span class="desktop">Use <b>WASD</b> to walk. Drag or use the arrow keys to look around. Press <b>R</b> to return to the entrance.</span><span class="touch">Drag in the bottom left to walk. Use your right thumb to look around. You can do both at once.</span></p>
-<p>Choose a room or start the tour. Tap a cat or the person at the standing desk to say hello.</p><p>Enter B1 from the front door or room menu. Tap the SUV doors, hood or liftgate to open them. <span class="desktop">Press <b>G</b> to come back.</span></p>
+<p>Choose a room or start the tour. Tap a cat or the person at the standing desk to say hello.</p><p>Tap the vented door beside the hall mirror to open the laundry closet.<span class="desktop"> You can also face it and press <b>F</b>.</span></p>
 <div id="lookSettings"></div>
 <h3>Graphics</h3><div id="quality"><button aria-pressed="false">Eco</button><button aria-pressed="true">Auto</button><button aria-pressed="false">High</button></div>
 <p id="qualityNote">Adjusts resolution as you walk.</p><button id="sound" aria-pressed="true">Sound on</button>

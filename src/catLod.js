@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { registerVariants } from './disposeRooms.js'
 
 // Keep the same vertex samples, colours and bone influences. Join every
 // other meridian and latitude, preserving the seam, poles and winding.
@@ -73,7 +72,6 @@ export function catDetail(mesh, distant) {
   const far = new THREE.BufferGeometry()
   far.attributes = near.attributes
   far.setIndex(distant)
-  registerVariants(mesh,near,far)
   // Interaction uses the original surface, including whiskers and narrow
   // paws, even at the outer edge of the player's reach.
   const pick = mesh.raycast

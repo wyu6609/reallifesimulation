@@ -10,7 +10,7 @@ const down = new T.Vector3(0, -1, 0)
 // Pearl Garage's walker faces local -X. Convert to the camera's -Z
 // convention only at the hips, keeping every joint in the original frame.
 export function createPlayerBody(scene, prepared) {
-  const { root, spine, look, prepareHead, left, right, setFootwear } = makeWalker(prepared)
+  const { root, spine, look, prepareHead, left, right } = makeWalker(prepared)
   const limbs = [left, right]
   scene.add(root)
   const phone = createSmartphone()
@@ -226,14 +226,7 @@ export function createPlayerBody(scene, prepared) {
     }
   }
 
-  function update(camera, state, time, dt, room = scene, firstPersonOnly = false) {
-    // Move the same rig between floors. A teleport is not a stride.
-    if (root.parent !== room) {
-      setFootwear(room.userData.makeAirMax)
-      room.add(root)
-      wasWalking = false
-      forward = sideways = 0
-    }
+  function update(camera, state, time, dt, firstPersonOnly = false) {
     const phoneAmount = state.phoneAmount || 0
     phone.group.visible = phoneAmount > 0
     root.visible = !state.inspectingPC
@@ -259,7 +252,7 @@ export function createPlayerBody(scene, prepared) {
     // radians below eye level. Between mirror renders skip IK
     // when the whole rig is below the view. Keep tracking travel above
     // so the first visible pose already has the correct stride direction.
-    if (!phoneAmount && (state.garage || (firstPersonOnly && free && !state.carry?.weight)) && camera.rotation.x - camera.fov * PI / 360 > -0.98) {
+    if (!phoneAmount && firstPersonOnly && free && !state.carry?.weight && camera.rotation.x - camera.fov * PI / 360 > -0.98) {
       root.visible = false
       return root
     }
@@ -297,7 +290,7 @@ export function createPlayerBody(scene, prepared) {
       lerp(0.085, 0.035, standing) + 0.085 * lean + 0.004 * sin(time * 1.65),
     )
     // Only the apartment mirrors use the detailed head on layer 1.
-    if (walking && !state.garage && !firstPersonOnly) look(camera.rotation.x, time)
+    if (walking && !firstPersonOnly) look(camera.rotation.x, time)
     pose.copy(spine.quaternion).invert()
     for (const limb of limbs) {
       const side = limb === left ? 1 : -1

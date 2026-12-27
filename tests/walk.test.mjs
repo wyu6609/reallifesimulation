@@ -167,6 +167,26 @@ test('Walk through the clear side of the tub and back, without crossing the curt
   }
 })
 
+test('Inside the longer tub the player can walk behind the curtain and back out',()=>{
+  const walk=setup(target,target,{style:{}},()=>{},()=>{})
+  Object.assign(walk.pose,detailViews.get('tub-end'),{yaw:-Math.PI/2})
+  function move(code,frames){
+    handlers.keydown({code,preventDefault(){}})
+    for(let i=0;i<frames;i++)walk.update(1/60)
+    handlers.keyup({code})
+  }
+  move('KeyW',110)
+  assert.ok(walk.pose.x>=1.68 && walk.pose.x<1.71)
+  assert.equal(tubHeight(walk.pose.x,walk.pose.y),.136)
+  walk.pose.yaw=0
+  move('KeyW',30)
+  assert.ok(walk.pose.y<=.421,'curtain still blocks the side')
+  move('KeyD',55)
+  move('KeyW',75)
+  assert.ok(walk.pose.y>1.2)
+  assert.equal(tubHeight(walk.pose.x,walk.pose.y),0)
+})
+
 test('The player steps over the lip without moving the camera up to the curtain rail',()=>{
   for(const angle of [0,Math.PI/2,Math.PI]){
     assert.equal(tubFootHeight(2.45,1.23,angle),0)
@@ -238,13 +258,14 @@ test('The tour starts at the entry, turns right, and visits every stop outside t
 
 test('Keyboard and touch input respect thin walls, stop on release and cancel the tour',()=>{
   const walk=setup(target,target,{style:{}},()=>{},()=>{})
-  walk.setBounds([[-1,1,1,1.01]])
+  // Approach the thin open bedroom door from the foot of the bed.
+  Object.assign(walk.pose,{x:1.35,y:5.5,yaw:Math.PI})
   handlers.keydown({code:'KeyW',preventDefault(){}})
   for(let i=0;i<10;i++)walk.update(.1)
-  assert.ok(walk.pose.y>.7 && walk.pose.y<=.82)
+  const clearance=walk.pose.y-bedroomDoor.leafEnd
+  assert.ok(clearance>=.18 && clearance<.25)
   handlers.keyup({code:'KeyW'})
   assert.equal(walk.update(.1),false)
-  walk.setBounds(null)
   walk.tour()
   handlers.pointerdown({button:0,pointerId:1,clientX:50,clientY:5,preventDefault(){}})
   walk.update(.1)
@@ -270,7 +291,6 @@ function inputFixture(){
   }
   const canvas=surface(0,0,400,800),stick=surface(20,680,100,100),knob={style:{}}
   const walk=setup(canvas,stick,knob,()=>{},()=>{})
-  walk.setBounds([])
   Object.assign(walk.pose,{yaw:0,pitch:0})
   return {walk,canvas,stick,knob}
 }

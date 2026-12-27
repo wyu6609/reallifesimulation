@@ -4,8 +4,7 @@ import { bindExpression, fitPearl, irisPixels, irisTextures, pearlCoat } from '.
 import { islandCat, islandSeat, laptop, typingActivity } from './island.js'
 import { appendCatRanges, installCatPicking } from './catPicking.js'
 import { catDetail, catIndices } from './catLod.js'
-import { coatMap, furCards, shadeFur } from './catFur.js'
-import { registerTextures } from './disposeRooms.js'
+import { furCards, shadeFur } from './catFur.js'
 
 const { sin, cos, PI } = Math
 const { lerp, smoothstep, clamp } = THREE.MathUtils
@@ -211,7 +210,6 @@ function bindRig(parent, material, attributes, { bones }, data) {
   geo.setAttribute('normal', new THREE.BufferAttribute(normals,3,true))
   material.userData.furStart = furStart
   const mesh = new THREE.SkinnedMesh(geo, material)
-  registerTextures(mesh, coatMap)
   for (const bone of bones) if (!bone.parent) mesh.add(bone)
   mesh.bind(new THREE.Skeleton(bones))
   mesh.scale.setScalar(0.01)

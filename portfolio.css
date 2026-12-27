@@ -9,7 +9,7 @@
   border-radius:28px;
   white-space:nowrap;
 }
-.using-portfolio :is(#rooms,#tools,#stick,#notice,#tour,#hint,#garageAction,#deskAction) {
+.using-portfolio :is(#rooms,#tools,#stick,#notice,#tour,#hint,#laundryAction,#deskAction) {
   visibility:hidden;
 }
 #portfolioViewer {

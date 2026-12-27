@@ -45,7 +45,6 @@ function webAudio(context, preloaded) {
   }
   const windows = filter('lowpass', 9600, 0, pan)
   const floors = {
-    concrete: context.destination,
     wood: filter('peaking', 220, 1.6),
     tile: filter('highshelf', 650, 4.5),
     rug: filter('lowpass', 450, 0),
@@ -79,7 +78,6 @@ function webAudio(context, preloaded) {
   const clickReady = load('click')
   for (const name of [...steps, ...ambience]) load(name)
   return {
-    context,
     async say(name, signal, started, volume = remarkVolume) {
       if (!buffers[name]) await load(name, signal)
       // A mute or tab change may have happened during the decode.
@@ -206,7 +204,6 @@ export function createSound() {
     ? Object.fromEntries(steps.map(name => [name, readClip(name)]))
     : null
   const footsteps = createFootsteps()
-  const quiet = { city:0, rain:0, wind:0 }, enclosed = { pan:0, cutoff:9600 }
   let context, mixer, remark, catVoice, nextMix = 0
   let listener = {}
   function setListener(camera, pocket, bedroomPocket) {
@@ -332,16 +329,13 @@ export function createSound() {
     if (mixer) sync()
   })
 
-  function update({ walking, gait, transition, player, garage }, outside, time) {
+  function update({ walking, gait, transition, player }, outside, time) {
     const enabled = mixer && audible()
     const step = footsteps(gait.steps, time, enabled && walking && !transition)
     if (!enabled) return
-    if (step) mixer.step(step, footfall(player, gait.pace, Math.random(), garage))
+    if (step) mixer.step(step, footfall(player, gait.pace))
     if (time < nextMix) return
     nextMix = time + 0.1
-    // B1 has no windows. Fade the outdoor layers without evaluating
-    // apartment doors and weather acoustics at basement coordinates.
-    if (garage) return mixer.mix(quiet,enclosed)
     const { camera, pocket, bedroomPocket } = listener
     const ear = camera?.position ?? player
     const field = windowAcoustics(ear, camera?.rotation.y ?? player.yaw, pocket, bedroomPocket)
@@ -353,10 +347,5 @@ export function createSound() {
   return {
     click, say, meow, update, setListener,
     stopRemark() { remark?.abort() },
-    // B1 shares the input-unlocked context and follows the same mute and
-    // document visibility settings as footsteps and apartment ambience.
-    get audioContext() {
-      return audible() && mixer?.context?.state === 'running' ? mixer.context : null
-    },
   }
 }

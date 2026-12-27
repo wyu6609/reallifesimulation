@@ -16,6 +16,24 @@ function probe(mesh,[x,y,z],[dx,dy,dz],limit) {
   return ray.intersectObject(mesh,false)[0]?.distance
 }
 
+test('The front door stays flat and evenly lit above and below the lever',()=>{
+  const door=new Mesh(geometry[4],material)
+  const baked=door.geometry.attributes.baked
+  for(const x of [-.62,-.36,-.1]){
+    const ray=new Raycaster(new Vector3(x,0,-.5),new Vector3(0,0,1),0,.5)
+    const panel=probe(door,[x,.5,1.2],[0,-1,0],.5)
+    for(const height of [.768,1.022]){
+      ray.ray.origin.y=height
+      const hit=ray.intersectObject(door,false)[0]
+      assert.ok(Math.abs(hit.distance-panel)<.0002,'no raised strip')
+      const {a,b,c}=hit.face
+      const samples=[a,b,c].map(i=>baked.getX(i))
+      assert.ok(Math.max(...samples)-Math.min(...samples)<.03,'no residual shadow band')
+    }
+  }
+  assert.ok(probe(door,[-.05,.5,.91],[0,-1,0],.5)<.36,'lever remains in place')
+})
+
 test('The full-height kitchen wall ends flush with the granite and carries its baseboard to the corner',()=>{
   const wall=new Mesh(geometry[1],material), kitchen=new Mesh(geometry[7],material)
   const edge=probe(kitchen,[-1.14,5,.902],[0,-1,0],.45)
@@ -26,6 +44,39 @@ test('The full-height kitchen wall ends flush with the granite and carries its b
   }
   const trim=probe(wall,[-1.01,5,.04],[0,-1,0],1)
   assert.ok(Math.abs(edge-trim-.012)<.0002)
+})
+
+test('The wall above the living room desk is clear and evenly lit',()=>{
+  const desk=geometry[11].attributes.position
+  for(let i=0;i<desk.count;i++){
+    const x=desk.getX(i), y=desk.getY(i), z=desk.getZ(i)
+    if(x>.38 && x<.72 && z< -7.3 && z> -7.8) assert.ok(y<2,'no hoop or mounting hardware')
+  }
+  const wall=new Mesh(geometry[1],material)
+  const ray=new Raycaster(new Vector3(),new Vector3(1,0,0),0,1)
+  for(const z of [-7.33,-7.55,-7.77]){
+    for(const height of [2.1,2.25,2.4]){
+      ray.ray.origin.set(0,height,z)
+      const hit=ray.intersectObject(wall,false)[0]
+      assert.ok(Math.abs(hit.distance-.72)<.0002)
+      const {a,b,c}=hit.face
+      for(const i of [a,b,c]) assert.ok(wall.geometry.attributes.baked.getX(i)>.46,'no backboard shadow')
+    }
+  }
+})
+
+test('The tub basin runs to the tiled end with one narrow rim and a continuous apron',()=>{
+  const bath=new Mesh(geometry[6],material)
+  const top=(x,y)=>.55-probe(bath,[x,y,.55],[0,0,-1],.55)
+  for(const y of [.39,.50,.61]){
+    assert.ok(Math.abs(top(1.18,y)-.465)<.001,'rim at tile')
+    assert.ok(top(1.31,y)<.31,'curved backrest replaces the ledge')
+    assert.ok(Math.abs(top(1.49,y)-.136)<.002,'extended basin floor')
+  }
+  for(const x of [1.25,1.485,1.52,1.55,1.79]){
+    assert.ok(Math.abs(top(x,.85)-.465)<.001,'continuous side rim')
+    assert.ok(Math.abs(probe(bath,[x,.89,.25],[0,-1,0],.04)-.013)<.001,'flush apron')
+  }
 })
 
 test('The cat cube has a recessed interior and a nap surface above it',()=>{
