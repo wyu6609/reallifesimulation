@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import groups from '../groups.json' with { type:'json' }
 import { decodeInterior } from '../src/interior.js'
-import { livingStart } from '../floorPlan.js'
+import { bedroomDoor, livingStart } from '../floorPlan.js'
 
 const geometry=decodeInterior(readFileSync(new URL('../home.bin.gz',import.meta.url)),groups)
 const material=new MeshBasicMaterial({side:DoubleSide})
@@ -117,7 +117,7 @@ test('The living room tunnel has a lined passage through both ends',()=>{
   }
 })
 
-test('The white chair by the window matches the black island chair and faces the standing desk',()=>{
+test('The black chair faces the bedroom doorway and its white twin faces the standing desk',()=>{
   function chair(mesh,cx,cy){
     const {position,baked}=mesh.geometry.attributes
     const points=[]
@@ -128,14 +128,21 @@ test('The white chair by the window matches the black island chair and faces the
     }
     return points
   }
-  const black=chair(living,-1.92,5.16483333), white=chair(bedroom,1.87,7.697)
+  const cx=-1.92, cy=5.16483333
+  const black=chair(living,cx,cy), white=chair(bedroom,1.87,7.697)
   assert.equal(chair(living,-1.205,5.16483333).length,0)
   assert.ok(black.length>1000)
   assert.equal(white.length,black.length)
-  const angle=-24*Math.PI/180, c=Math.cos(angle), s=Math.sin(angle)
+  const doorX=(bedroomDoor.left+bedroomDoor.right)/2
+  const doorY=(bedroomDoor.start+bedroomDoor.end)/2
+  const swivel=Math.atan2(doorX-cx,cy-doorY)
   for(let i=0;i<black.length;i++){
     const [x,y,h]=black[i], [u,v,height]=white[i]
-    assert.ok(Math.abs(x*c-y*s-u)<1/6000 && Math.abs(x*s+y*c-v)<1/6000)
+    // Only the seat and back swivel. The post, footrest and wheels stay put.
+    const turns=h>.6 && Math.hypot(x,y)>.04
+    const angle=-24*Math.PI/180-(turns?swivel:0)
+    const c=Math.cos(angle), s=Math.sin(angle)
+    assert.ok(Math.hypot(x*c-y*s-u,x*s+y*c-v)<2/6000)
     assert.equal(h,height)
   }
   const average=c=>c.reduce((sum,p)=>sum+p[3],0)/c.length
