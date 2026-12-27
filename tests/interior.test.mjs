@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import groups from '../groups.json' with { type:'json' }
 import { decodeInterior } from '../src/interior.js'
+import { livingStart } from '../floorPlan.js'
 
 const geometry=decodeInterior(readFileSync(new URL('../home.bin.gz',import.meta.url)),groups)
 const material=new MeshBasicMaterial({side:DoubleSide})
@@ -14,6 +15,18 @@ function probe(mesh,[x,y,z],[dx,dy,dz],limit) {
   const ray=new Raycaster(new Vector3(x,z,-y),new Vector3(dx,dz,-dy),0,limit)
   return ray.intersectObject(mesh,false)[0]?.distance
 }
+
+test('The full-height kitchen wall ends flush with the granite and carries its baseboard to the corner',()=>{
+  const wall=new Mesh(geometry[1],material), kitchen=new Mesh(geometry[7],material)
+  const edge=probe(kitchen,[-1.14,5,.902],[0,-1,0],.45)
+  assert.ok(Math.abs(5-edge-livingStart)<.0002)
+  for(const height of [.14,.89,1.24,2.68]){
+    const end=probe(wall,[-1.01,5,height],[0,-1,0],1)
+    assert.ok(Math.abs(end-edge)<.0002)
+  }
+  const trim=probe(wall,[-1.01,5,.04],[0,-1,0],1)
+  assert.ok(Math.abs(edge-trim-.012)<.0002)
+})
 
 test('The cat cube has a recessed interior and a nap surface above it',()=>{
   for(const x of [2.4,2.5,2.6]){

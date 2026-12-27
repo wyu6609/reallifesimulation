@@ -56,7 +56,7 @@ export function createLevels(renderer, scene, camera, pose, wake, showLoading, o
 
   function position() {
     player.x = pose.x
-    player.y = garage.active ? 1.62 : 1.575
+    player.y = garage.active ? 1.62 : pose.eyeHeight ?? 1.575
     player.z = -pose.y
     player.yaw = -pose.yaw
     player.pitch = pose.pitch

@@ -9,6 +9,7 @@ import {bedroomDoor, closetDoor, livingStart} from './floorPlan.js';
 import {stops,setup,windowPose,fridgePose,bathEntryPose,bathJambX,detailViews} from './walk.js';
 import {createResident} from './resident.js';
 import {createPets} from './pets.js';
+import {napPreview, hutArrival} from './src/windowCat.js';
 import {createLevels} from './level.js';
 import {createLaundry} from './src/laundry.js';
 import {createLookControls} from './src/lookControls.js';
@@ -123,12 +124,18 @@ async function init(){
     if(sampling||continuous)render.observe(sampling&&continuous?elapsed:0);
     continuous=sampling;
     portfolio.update(dt,playing);
-    // Fit both perches and the tunnel between the controls, then return
-    // to the usual lens as the viewer walks away from the watch spot.
+    // Ease out of the close-up as soon as the viewer walks away.
     if(watching){
-      const zoom=Math.min(1,.74+.45*Math.hypot(p.x-watching.x,p.y-watching.y));
-      if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
-      if(zoom===1)watching=null;
+      const distance=Math.hypot(p.x-watching.x,p.y-watching.y);
+      if(watching.eyeHeight){
+        const u=Math.min(1,distance/.63);
+        p.eyeHeight=watching.eyeHeight+(1.575-watching.eyeHeight)*u*u*(3-2*u);
+        if(u===1){delete p.eyeHeight;watching=null}
+      }else{
+        const zoom=Math.min(1,.74+.45*distance);
+        if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
+        if(zoom===1)watching=null;
+      }
     }
     const animate=levels.update(clock,dt,render.tier,moving,outside);
     const at=roomAt(p);
@@ -146,7 +153,7 @@ async function init(){
     const deskLive=desk.update(clock,dt,camera,render.tier<2);
     const active=resident.update(clock,dt,camera,render.tier<2);
     studio.update(clock,dt,camera,render.tier<2);
-    const live=pets.update(clock,dt,camera,render.tier<2);
+    const live=pets.update(clock,dt,camera,render.tier<2,outingOffset);
     render.draw(p,dirty,animate||swinging||portfolio.animating);dirty=false;
     portfolio.project();
     if(moving||animate||swinging||portfolio.animating||(pets.moving&&!portfolio.active))wake();
@@ -256,7 +263,8 @@ async function init(){
   if(view==='fridge')Object.assign(motion.pose,fridgePose);
   if(view==='bath-entry')Object.assign(motion.pose,bathEntryPose);
   if(detailViews.has(view))Object.assign(motion.pose,detailViews.get(view));
-  let watching=view==='zoomies'?detailViews.get(view):null;
+  let watching=view==='zoomies'||view==='nap'?detailViews.get(view):null;
+  const outingOffset=view==='nap'?napPreview:view==='hut'?hutArrival:0;
   if(view==='laundry')laundry.reset(true);
   if(view==='window')lookOutside();
   levels.update(0,.0167,render.tier,false,outside);

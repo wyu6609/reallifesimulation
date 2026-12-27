@@ -6,7 +6,10 @@ import { MathUtils } from 'three'
 const { PI, sin, cos, atan2, hypot } = Math
 const { lerp, smoothstep, clamp } = MathUtils
 const turn = 2 * PI
-const cycle = 62
+const playTime = 62
+export const outingInterval = playTime + 53
+export const hutArrival = playTime + 7
+export const napPreview = playTime + 22
 const tunnelZ = -6.465
 const sofa = [-2.431, .477, tunnelZ]
 const green = [-2.669, 1.625, -5.217]
@@ -15,7 +18,7 @@ const floor = (x,z) => [x,0,z]
 
 // Precompute cubic coefficients and distance along each curve for footfall
 // timing. Sampling by absolute time also works after a long offscreen pause.
-function run(knots) {
+function run(knots, strideLength = .61) {
   const legs = []
   let duration=0, distance=0
   for (let i=1;i<knots.length;i++) {
@@ -41,7 +44,7 @@ function run(knots) {
     p.z=z+dt*u*(vz+u*(az+u*bz/3))
     const dx=vx+u*(2*ax+u*bx), dz=vz+u*(2*az+u*bz)
     root.rotation.y=atan2(dx,dz)
-    state.phase+=lerp(arc[k],arc[k+1],16*u-k)/.61
+    state.phase+=lerp(arc[k],arc[k+1],16*u-k)/strideLength
     state.stride=smoothstep(Math.min(t,duration-t),0,.105)
     state.bank=clamp((dx*(az+u*bz)-dz*(ax+u*bx))*.08/dt,-.14,.14)*state.stride
     state.pitch=.075*sin(turn*state.phase)*state.stride
@@ -64,11 +67,31 @@ const lap = run([
   [.46,-.433,tunnelZ,-.36,0]
 ])
 
+// The open door is along the near wall. Follow the same clear strip back
+// between the desk and bed, reversing the tangents as well as the points.
+const hall = floor(-.39,-5.404)
+const mat = floor(2.42,-7.39)
+const den = [2.502,.056,-7.94]
+const cushion = [2.49,.4565,-7.99]
+const crossing = [
+  [0,hall[0],hall[2],.44,0],
+  [1.52,.86,-5.34,1.04,0],
+  [1.05,1.884,-5.344,.86,-.16],
+  [.83,2.298,-5.871,.12,-.87],
+  [1.16,2.323,-6.965,.06,-.88],
+  [.91,mat[0],mat[2],0,-.18]
+]
+const inbound = run(crossing,.383)
+const outbound = run(crossing.map(([,x,z,vx,vz],i) =>
+  [crossing[i+1]?.[0] ?? 0,x,z,-vx,-vz]).reverse(),.383)
+
 // Lay out the path and the turns once. A pause before each jump gives the
 // legs time to gather and the head time to line up with the landing.
-function route(home, ninja) {
+function route(home, ninja, spot) {
   const start = [home.x, home.y, home.z]
-  let at = start, yaw = home.yaw, time = ninja ? 27 : 3, phase = 0
+  const inside = spot === 'inside'
+  let time = spot ? (inside ? .8 : 7.35) : (ninja ? 27 : 3)
+  let at = start, yaw = home.yaw, phase = 0
   const steps = []
   const aim = p => atan2(p[0]-at[0], p[2]-at[2])
   function step(duration, to, angle, kind, beats = 0) {
@@ -97,68 +120,103 @@ function route(home, ninja) {
     wait(.22)
   }
   const entry = floor(-.433,tunnelZ), exit = floor(-1.872,tunnelZ)
-  const corner = [-1.283,home.y,-4.588]
-  const aisle = floor(-.454,-5.026)
+  const corner = [-1.60,home.y,-4.666]
   const sling = floor(-.593,-7.02)
   wait(.72)
   if (ninja) {
     walk(corner,.57)
-    jump(aisle,.60)
-    walk(floor(-.158,-2.274),3.23)
-    wait(1.15,true)
-    walk(entry,3.94)
+    jump(hall,.70)
   } else {
     jump(sling,.63)
-    walk(entry,1.13)
-    wait(.48,true)
   }
-  walk(exit,1.48,'run')
-  jump(sofa,.52)
-  wait(ninja ? .86 : 1.34,true)
-  jump(green,.66)
-  face(2.18)
-  wait(ninja ? 2.4 : 1.45)
-  jump(sofa,.66)
-  wait(.44)
-  if (!ninja) {
-    jump(floor(-1.826,-5.903),.54)
-    face(atan2(1.52,.32))
-    step(lap.duration,entry,-PI/2,'lap',lap.distance/.61)
-    walk(exit,1.21,'run')
+  if (spot) {
+    // Stagger the narrow passage in both directions. The first arrival
+    // takes the lower bunk and waits until the jumper is well on the way out.
+    if (!ninja) walk(hall,1.96)
+    face(PI/2)
+    step(inbound.duration,mat,PI,'inbound',inbound.distance/.383)
+    wait(.56,true)
+    if (inside) {
+      // Sniff the doorway, turn in the open, then back in under the lintel.
+      face(-.176)
+      step(1.26,den,-.06,'back',-1.22)
+    } else {
+      jump(cushion,.486)
+      face(-.27)
+    }
+    step((inside ? 39 : 32)-time,at,yaw,'nap')
+    if (inside) {
+      step(.94,mat,-.176,'emerge',1.22)
+    } else {
+      jump(mat,.486)
+    }
+    face(0)
+    step(outbound.duration,hall,-PI/2,'outbound',outbound.distance/.383)
+  } else {
+    if (ninja) {
+      walk(floor(-.158,-2.274),3.23)
+      wait(.77,true)
+      walk(entry,3.94)
+    } else {
+      walk(entry,1.13)
+      wait(.48,true)
+    }
+    walk(exit,1.48,'run')
     jump(sofa,.52)
-    jump(windowTree,.63)
-    face(.99)
-    wait(2.77)
-    jump(sofa,.63)
+    wait(ninja ? .86 : 1.34,true)
+    jump(green,.66)
+    face(2.18)
+    wait(ninja ? 2.4 : 1.45)
+    jump(sofa,.66)
     wait(.44)
+    if (!ninja) {
+      jump(floor(-1.826,-5.903),.54)
+      face(atan2(1.52,.32))
+      step(lap.duration,entry,-PI/2,'lap',lap.distance/.61)
+      walk(exit,1.21,'run')
+      jump(sofa,.52)
+      jump(windowTree,.63)
+      face(.99)
+      wait(2.77)
+      jump(sofa,.63)
+      wait(.44)
+    }
+    jump(floor(-1.922,tunnelZ),.56)
+    walk(entry,1.41,'run')
+    if (ninja) walk(hall,1.48)
   }
-  jump(floor(-1.922,tunnelZ),.56)
-  walk(entry,1.41,'run')
   if (ninja) {
-    walk(aisle,1.48)
-    jump(corner,.60)
+    jump(corner,.70)
     walk(start,.57)
   } else {
-    walk(sling,1.25)
+    walk(sling,spot ? 1.96 : 1.25)
     jump(start,.63)
   }
   face(home.yaw)
   wait(.76)
-  return { steps, end:time }
+  return { steps, end:time, inside }
 }
 
 // Sample the root before culling. Only visible cats need their bones posed.
 export function windowCat(root, home) {
   const ninja = home.seated
-  const { steps, end } = route(home,ninja)
-  const start = steps[0].time
+  const play = route(home,ninja)
+  const lower = route(home,ninja,'inside')
+  const upper = route(home,ninja,'roof')
   const state = { sample, moving:false, perch:1, lift:0, stand:0, stride:0, phase:0,
-    sprint:false, bank:0, curl:0, air:0, pitch:0, sniff:0, crouch:0, tuck:0, seated:ninja }
+    sprint:false, bank:0, curl:0, sill:0, nap:0, fold:0, air:0, pitch:0, sniff:0, crouch:0, tuck:0, seated:ninja }
 
   function sample(time) {
-    const t = time % cycle
+    const elapsed = time % outingInterval
+    const swap = Math.floor(time / outingInterval) % 2 === 1
+    const bedroom = elapsed >= playTime
+    const t = bedroom ? elapsed-playTime : elapsed
+    const { steps, end, inside } = bedroom ? (swap === ninja ? lower : upper) : play
+    const start = steps[0].time
     const p = root.position
     state.moving = state.sprint = false
+    state.seated = ninja
+    state.nap = state.fold = state.sill = 0
     state.bank = state.curl = state.air = state.stride = state.pitch = state.sniff = state.crouch = state.tuck = 0
     if (t <= start || t >= end) {
       state.perch = ninja ? 0 : 1
@@ -180,9 +238,15 @@ export function windowCat(root, home) {
     state.sprint = kind==='lap'
     state.stand = stand
     state.moving = kind!=='rest' || stand<1
-    if (kind==='lap') {
+    if (kind==='inbound' || kind==='outbound' || kind==='lap') {
       state.phase = phase
-      lap.sample(t-since,root,state)
+      const path = kind==='lap' ? lap : kind==='inbound' ? inbound : outbound
+      path.sample(t-since,root,state)
+    } else if (kind==='nap') {
+      state.nap = smoothstep(Math.min(t-since,duration-(t-since)),0,1.1)
+      state.stand = 1-state.nap
+      state.seated = false
+      state.moving = state.nap < 1
     } else if (jump) {
       p.y += 4.905*duration*duration*u*(1-u)
       state.air = sin(PI*u)
@@ -204,6 +268,19 @@ export function windowCat(root, home) {
       p.y += .045*smoothstep(d-mid,-.65,-.53)*out
     }
     if (steps[i-1]?.kind==='run' && at[0]<-1.8) state.tuck=1-smoothstep(t-since,0,.19)
+    if (bedroom) {
+      // Fold the tail around the flank before turning. Keep the head low
+      // through the small door and lift onto the pad as the first feet cross.
+      state.fold = smoothstep(-p.z,6.97,7.38)*smoothstep(p.x,2.15,2.3)
+      if (inside) {
+        state.crouch = smoothstep(-p.z,7.33,7.72)*state.stand
+        if (kind==='back' || kind==='emerge') {
+          p.y = den[1]*smoothstep(-p.z,7.55,7.66)
+          // The front paws stay on the floor until they reach the sill.
+          state.sill = 100*p.y*(1-smoothstep(-p.z,7.76,7.85))
+        }
+      }
+    }
     // Compress just before takeoff and absorb the landing before turning.
     const launch = steps[i+1]?.kind==='jump' ? duration*(1-u) : jump ? -u*duration : 1
     const land = steps[i-1]?.kind==='jump' ? u*duration : jump ? (u-1)*duration : 1
@@ -211,7 +288,7 @@ export function windowCat(root, home) {
       + smoothstep(land,-.06,.061)*(1-smoothstep(land,.061,.22))
     state.moving ||= compression>0
     state.perch = smoothstep(p.y,1.01,1.132)
-    state.lift = 10.6*stand - 5.4*compression - 6.6*state.crouch +
+    state.lift = 10.6*state.stand - 5.4*compression - 6.6*state.crouch +
       .52*cos(2*turn*state.phase)*state.stride
   }
   return state
@@ -237,6 +314,7 @@ export function walkPaws(legs, state, alignLeg) {
     const height = (state.sprint ? 5.1 : 3.8)*sin(PI*swing)**2*stride
     const hip = 8.43+lift-z*pitch+sit*(front ? 11.4 : .55)
     const paw = 2.24+.45*(stand+sit)+height+air*(front ? 8.1 : 8.5)-z*pitch*.57*air
+      - (front ? state.sill : 0)
     const forward = rest+reach*(1-.82*state.perch)*(1-.51*state.crouch)+(front ? 7.2 : -5.8)*air
     thigh.position.set(x,hip,z)
     const knee = lerp(lerp(paw,hip,.45)-.5, front ? 10.6 : 4.52, sit)

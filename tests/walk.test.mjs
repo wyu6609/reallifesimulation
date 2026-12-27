@@ -112,8 +112,21 @@ test('Both chairs face the counter, leaving the bedroom free and a path around t
   }
 })
 
-test('The kitchen column clears the desk, both cat slings and the middle of the window',()=>{
-  const column=walls.find(([x,y,right,end])=>x<0 && right<0 && y===4.0678 && end===4.35)
+test('The wall reaches the island corner and stops walkers at its hall face',()=>{
+  const island=walls.find(([,y,,end])=>y===4.1578 && end===livingStart)
+  const wall=walls.find(([,y])=>y===4.0678)
+  assert.deepEqual(wall,[island[2],4.0678,-.94,island[3]])
+  const walk=setup(target,target,{style:{}},()=>{},()=>{})
+  Object.assign(walk.pose,{x:-.5,y:4.65,yaw:-Math.PI/2})
+  handlers.keydown({code:'KeyW',preventDefault(){}})
+  for(let i=0;i<30;i++)walk.update(1/60)
+  handlers.keyup({code:'KeyW'})
+  const clearance=walk.pose.x-wall[2]
+  assert.ok(clearance>=.18 && clearance<.23)
+})
+
+test('The kitchen wall clears the desk, both cat slings and the middle of the window',()=>{
+  const column=walls.find(([,y,,end])=>y===4.0678 && end===livingStart)
   assert.ok(column)
   for(const eye of [stops[0],detailViews.get('hall')]){
     // The far edge of the post is the limiting edge when looking left.

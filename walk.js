@@ -7,7 +7,7 @@ export const bathEntryPose = {x:-.695, y:2.224, yaw:2.116, pitch:-.335}
 // Close-up links keep the guided tour and room menu at their normal eye lines.
 export const detailViews = new Map([
   ['bath-header', {x:-.05, y:1.35, yaw:1.538, pitch:.42}],
-  ['hall', {x:.119, y:.615, yaw:.035, pitch:.002}],
+  ['hall', {x:.27, y:.615, yaw:-.007, pitch:.002}],
   ['sofa', {x:.31, y:6.57, yaw:-1.605, pitch:-.278}],
   ['lounge', {x:-1.91, y:3.255, yaw:-.28, pitch:-.091}],
   ['cabinets', {x:-1.933, y:3.953, yaw:-2.88, pitch:-.306}],
@@ -15,10 +15,12 @@ export const detailViews = new Map([
   ['sink', {x:-1.612, y:3.35, yaw:-.22, pitch:-.44}],
   ['drawers', {x:2.468, y:7.467, yaw:-1.353, pitch:-.697}],
   ['doors', {x:2.19, y:6.56, yaw:3.185, pitch:-.231}],
+  ['island', {x:-.07, y:6.102, yaw:-2.5525, pitch:-.057}],
   ['counter', {x:-.618, y:6.21, yaw:-2.447, pitch:-.43}],
   ['zoomies', {x:.525, y:6.235, yaw:-1.50, pitch:-.372}],
   ['play', {x:.412, y:6.707, yaw:-1.73, pitch:-.47}],
   ['bed', {x:2.098, y:5.495, yaw:.626, pitch:-.58}],
+  ['nap', {x:2.29, y:7.01, yaw:.213, pitch:-.24, eyeHeight:.56}],
   ['hut', {x:2.134, y:6.437, yaw:.371, pitch:-.78}],
   ['hallway', {x:-.737, y:3.82, yaw:2.126, pitch:-.276}],
   ['laundry', {x:-.729, y:2.85, yaw:1.80, pitch:-.328}],
@@ -32,7 +34,7 @@ export const detailViews = new Map([
 export const bathJambX = 1.14
 
 export const stops = [
-  { name: 'Entry',          x: .06,   y: .52,   yaw: -.05,  pitch: -.065 },
+  { name: 'Entry',          x: .285,  y: .52,   yaw: -.09,  pitch: -.065 },
   { name: 'Bathroom',       x: .372,  y: 1.36,  yaw: 1.539, pitch: -.18 },
   { name: 'Kitchen',        x: -.795, y: 3.48, yaw: -1.532,pitch: -.174 },
   { name: 'Living room',    x: .268,  y: 5.187, yaw: -.859, pitch: -.215 },

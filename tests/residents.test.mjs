@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { PerspectiveCamera, Raycaster, Scene, Vector3 } from 'three'
 import { createPets } from '../pets.js'
 import { createResident } from '../resident.js'
+import { outingInterval } from '../src/windowCat.js'
 import { islandCat, islandSeat } from '../src/island.js'
 
 test('The four cats start on their perches and Loki follows typing pauses and taps', () => {
@@ -146,13 +147,13 @@ test('Snowball and Ninja run through the tube without duplicates, visit the sofa
   camera.updateProjectionMatrix()
   camera.position.set(.25,1.35,-5.462)
   camera.lookAt(-.43,.2,-6.465)
-  pets.update(62+6.95,1/60,camera,true)
+  pets.update(outingInterval+6.95,1/60,camera,true)
   assert.ok(cat.visible && pets.moving)
   assert.ok(!shadow.visible)
   const mouth = cat.getObjectByName('Mouth')
   scene.updateMatrixWorld(true)
   const direction = mouth.parent.getWorldPosition(new Vector3()).sub(camera.position).normalize()
   assert.equal(pets.tap(new Raycaster(camera.position,direction)),true)
-  pets.update(62+7.15,.2,camera,true)
+  pets.update(outingInterval+7.15,.2,camera,true)
   assert.ok(mouth.scale.x>.9)
 })

@@ -353,6 +353,10 @@ function poseTail(tail, t, love, draped, sleeper, walk) {
       yaw = lerp(yaw,.09*wave,Math.max(walk.tuck,walk.curl))
       tilt = lerp(tilt,.03+.04*wave,walk.tuck)
       if (bend) tilt += bend*cos(PI*i/11)
+      if (walk.fold) {
+        yaw = lerp(yaw,-1.27-Math.min(i,6)*.345+.045*wave,walk.fold)
+        tilt = lerp(tilt,-.21+.019*i+.035*wave,walk.fold)
+      }
     }
     tail[i].position.set(x,y,z)
     tail[i].rotation.set(tilt,yaw,0,'YXZ')
@@ -413,12 +417,14 @@ function makeCat(id, material, contact, shared, parts, model) {
     const t=time+id*4.41
     love=lerp(startLove,1,smoothstep(sincePet,0,.24))*(1-smoothstep(sincePet,1.18,1.93))
     const stand=walk?.stand ?? 0
-    const sleep=sleeper ? 1 : home.seated ? 0 : smoothstep(sin(t*.39),-.88,-.29)*(1-love)*(1-stand)
+    const nap=walk?.nap ?? 0
+    const doze=home.seated ? 0 : smoothstep(sin(t*.39),-.88,-.29)*(1-stand)
+    const sleep=sleeper ? 1 : Math.max(nap,doze)*(1-love)
     const breath=sin(t*(sleeper ? 1.63 : 2.68-id*.12))
     const keys=loki ? typingActivity(time-.19) : 0
-    const basePitch=(loki ? lerp(-.51,keyboardPitch,keys) : counter ? -.19 : -.08+.31*sleep)
+    const basePitch=(loki ? lerp(-.51,keyboardPitch,keys) : counter ? -.19+.42*sleep : -.08+.31*sleep)
     const baseYaw=(loki ? lerp(.02,keyboardYaw,keys) : 0)+.071*sin(t*.81)
-    const sit=home.seated ? 1-stand : 0
+    const sit=(walk?.seated ?? home.seated) ? 1-stand : 0
     head.position.set(0,14.6+10.62*sit-2.65*sleep+2.28*love+.23*breath,14.35-2.9*sit)
     if (walk) {
       shadow.visible = walk.air < .001 && !walk.tuck
@@ -469,6 +475,8 @@ function makeCat(id, material, contact, shared, parts, model) {
     expression(t,closed,open,position,markJaw)
     if (love>0 && eye) {
       heart.position.copy(head.position)
+      // Let the heart rise in front of the hut instead of through its roof.
+      if (walk?.fold) heart.position.z+=12*walk.fold*(1-smoothstep(root.position.y,.1,.4))
       heart.position.y+=19+Math.min(13.5,sincePet*7)
       const height=eye.y-root.position.y-heart.position.y*size*.01
       const range=Math.hypot(eye.x-root.position.x,eye.z-root.position.z)
