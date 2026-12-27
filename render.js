@@ -1,4 +1,5 @@
 import {createMirror} from './mirrors.js';
+import {bathJambX} from './walk.js';
 import modelUrl from './home.bin.gz?url';
 import * as T from 'three';
 import {gunzipSync} from 'fflate';
@@ -154,6 +155,7 @@ export async function createView(canvas) {
   const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,side:T.DoubleSide});
   const sets=await unpack(scene,mat);
   const vanity=createMirror(sets[13]),hall=createMirror(sets[14]);
+  const glass=sets[13].geometry.boundingBox;
   const projection=new T.Matrix4(),frustum=new T.Frustum();
   const tiers=mobile?[270000,475000,760000,1070000]:[485000,880000,1470000,2270000];
   const caps=mobile?[.88,1.12,1.4,1.78]:[.86,1,1.3,1.6];
@@ -178,11 +180,11 @@ export async function createView(canvas) {
     const {x,y,yaw,pitch}=p;
     camera.position.set(x,1.575,-y);
     camera.rotation.set(pitch,-yaw,0,'YXZ');
-    const inBath=x>.78&&y<2.96, inBed=x>.78&&y>3;
+    const inBath=x>bathJambX&&y<2.96, inBed=x>.78&&y>3;
     const bathroom=preload||inBath||(!inBed&&y<4.25);
-    const toGlass=2.852-x;
-    const t=Math.max(0,.91-x)/Math.max(.01,toGlass);
-    const throughDoor=inBath||(y+t*(.95-y)<1.85&&y+t*(2.09-y)>.93);
+    // Project the baked vanity mirror onto the centre of the recessed jamb.
+    const t=(bathJambX+.066-x)/Math.max(.01,glass.min.x-x);
+    const throughDoor=inBath||(y-t*(glass.max.z+y)<1.85&&y-t*(glass.min.z+y)>.93);
     sets[6].visible=bathroom;
     sets[7].visible=preload||(!inBed&&!inBath)||inBed&&y<6.2;
     sets[8].visible=preload||!inBath;

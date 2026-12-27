@@ -5,7 +5,7 @@ import {createDesk} from './desk.js';
 import {createPortfolio} from './portfolio.js';
 import {Raycaster,Vector2} from 'three';
 import {createView} from './render.js';
-import {stops,setup,windowPose,fridgePose} from './walk.js';
+import {stops,setup,windowPose,fridgePose,bathEntryPose,bathJambX} from './walk.js';
 import {createResident} from './resident.js';
 import {createPets} from './pets.js';
 import {createLevels} from './level.js';
@@ -74,7 +74,7 @@ async function init(){
   function roomAt({x,y,yaw}){
     if(levels.active)return stops.length;
     const dx=Math.sin(yaw),dy=Math.cos(yaw);
-    if(y<2.94&&(x>.78||(y>.82&&y<1.94&&dx>.67)))return 1;
+    if(y<2.94&&(x>bathJambX||(dx>.67&&Math.abs(y+(bathJambX-x)*dy/dx-1.39)<.43)))return 1;
     if(x>.78&&y>3.05){
       if(x>2.23&&(y<4.38||(y<5.93&&dy<-.65)))return 5;
       if(y>6.03&&dx<-.20&&x<2.7)return 6;
@@ -211,6 +211,7 @@ async function init(){
   const jump=({bathroom:1,kitchen:2,living:3,bedroom:4,closet:5,studio:6,desk:6,foyer:7,entrance:7,computer:8,pc:8})[view];
   if(Number.isInteger(jump))jumpTo(jump);
   if(view==='fridge')Object.assign(motion.pose,fridgePose);
+  if(view==='bath-entry')Object.assign(motion.pose,bathEntryPose);
   if(view==='window')lookOutside();
   levels.update(0,.0167,render.tier,false,outside);
   loading('Lighting the rooms',90);

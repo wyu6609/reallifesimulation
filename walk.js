@@ -3,6 +3,9 @@ import walls from './barriers.json' with {type: 'json'}
 
 export const windowPose = {x:-1.728, y:7.55, yaw:.166, pitch:.035}
 export const fridgePose = {x:.357, y:3.733, yaw:-2.154, pitch:-.116}
+export const bathEntryPose = {x:-.695, y:2.224, yaw:2.116, pitch:-.335}
+// The hall closet fronts are on x=.54, 60 cm in front of the bath jamb.
+export const bathJambX = 1.14
 
 export const stops = [
   { name: 'Entry',          x: -.286, y: .385,  yaw: .106,  pitch: -.094 },
@@ -27,9 +30,9 @@ const path = [
   view(0,0), view(.46,0),
   [.9, -.12,1.052, .68,-.095],
   view(.97,1), view(.48,1),
-  [1.13, 1.25,1.36, 1.397,-.24],
-  [.95, 1.25,1.36, 2.18,-.32],
-  [.94, 1.25,1.36, 2.18,-.32],
+  [1.13, 1.55,1.36, 1.397,-.24],
+  [.95, 1.55,1.36, 2.18,-.32],
+  [.94, 1.55,1.36, 2.18,-.32],
   [1.1, .35,1.36, 1.47,-.174],
   [1.13, -.052,1.809, 2.32,-.203],
   view(1.06,7), view(1.33,7),

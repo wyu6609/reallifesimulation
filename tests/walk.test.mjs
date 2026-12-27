@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {setup, stops, fridgePose, windowPose} from '../walk.js'
+import {setup, stops, fridgePose, windowPose, bathEntryPose, bathJambX} from '../walk.js'
 import walls from '../barriers.json' with {type:'json'}
 
 const handlers = {}
@@ -12,9 +12,27 @@ const target = {
 }
 globalThis.window=globalThis.document=target
 
-test('The fridge and window shortcuts clear the walls and furniture',()=>{
-  for(const {x,y} of [fridgePose,windowPose])
+test('The fridge, window and bathroom entrance shortcuts clear the walls and furniture',()=>{
+  for(const {x,y} of [fridgePose,windowPose,bathEntryPose])
     assert.ok(walls.every(([a,b,c,d])=>Math.max(a-x,x-c,b-y,y-d)>=.18))
+})
+
+test('A 60 cm recess separates the hall closets from the bathroom jamb and stays walkable',()=>{
+  for(const y of [.5,2.52]){
+    const closet=walls.find(([a,b,c,d])=>a===.54 && b<y && d>y && c===bathJambX)
+    assert.ok(closet && Math.abs(closet[2]-closet[0]-.60)<1e-6)
+  }
+  const walk=setup(target,target,{style:{}},()=>{},()=>{})
+  walk.jump(1)
+  Object.assign(walk.pose,{yaw:Math.PI/2})
+  handlers.keydown({code:'KeyW',preventDefault(){}})
+  for(let i=0;i<7;i++)walk.update(.1)
+  handlers.keyup({code:'KeyW'})
+  assert.ok(walk.pose.x>1.55,'can reach the new tour stop inside the bathroom')
+  handlers.keydown({code:'KeyS',preventDefault(){}})
+  for(let i=0;i<7;i++)walk.update(.1)
+  handlers.keyup({code:'KeyS'})
+  assert.ok(Math.abs(walk.pose.x-stops[1].x)<1e-6,'can return to the hall')
 })
 
 test('The hall wall blocks the side of the refrigerator and leaves the kitchen aisle open',()=>{
