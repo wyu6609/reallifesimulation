@@ -150,7 +150,7 @@ export function createLevels(renderer, scene, camera, pose, wake, showLoading, o
       skylight.intensity = 1.74 + (.43 - .22 * outside.clouds) * outside.day
       key.intensity = 1.12 + .18 * outside.dusk
     }
-    sound.update(state, outside, time, time)
+    sound.update(state, outside, time)
     // Ignition phases, exhaust, the lamp sweep and mirrors share B1's clock.
     // Let the static apartment go to sleep once both feet have settled.
     return garage.active || gait.pace > 0 || gait.stride > 0

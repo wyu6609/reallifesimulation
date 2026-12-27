@@ -77,12 +77,24 @@ test('The range, sofa and both cat trees share one wall all the way to the windo
   assert.ok(near[1]-bar[3]<.05 && near[3]<=sofa[1] && sofa[3]<=far[1])
   assert.ok(far[3]<livingWindow[1],'the window tower clears the glass')
   const walk=setup(target,target,{style:{}},()=>{},()=>{})
-  // Start in the aisle between the blue tunnel and the sofa.
-  Object.assign(walk.pose,{x:sofa[2]+.38,y:(sofa[1]+sofa[3])/2,yaw:-Math.PI/2})
+  // Approach the sofa through the gap between the breakfast chairs and the tunnel.
+  Object.assign(walk.pose,{x:sofa[2]+.8,y:5.88,yaw:-Math.PI/2})
   handlers.keydown({code:'KeyW',preventDefault(){}})
   for(let i=0;i<15;i++)walk.update(.1)
   handlers.keyup({code:'KeyW'})
   assert.ok(walk.pose.x>=sofa[2]+.18 && walk.pose.x<sofa[2]+.25,'movement stops at the new sofa edge')
+})
+
+test('A walker stops at the long side of the cat tunnel',()=>{
+  const tunnel=walls.find(([x,y,right,end])=>x< -1.3 && right> -1.3 && y<6.46 && end>6.46)
+  assert.ok(tunnel,'the cat tunnel has a floor obstacle')
+  const walk=setup(target,target,{style:{}},()=>{},()=>{})
+  Object.assign(walk.pose,{x:-1.3,y:5.88,yaw:0})
+  handlers.keydown({code:'KeyW',preventDefault(){}})
+  for(let i=0;i<10;i++)walk.update(.1)
+  handlers.keyup({code:'KeyW'})
+  const clearance=tunnel[1]-walk.pose.y
+  assert.ok(clearance>=.18 && clearance<.25,'the walker reaches the tunnel without passing through it')
 })
 
 test('Both chairs face the counter, leaving the bedroom free and a path around the tunnel',()=>{
@@ -92,11 +104,11 @@ test('Both chairs face the counter, leaving the bedroom free and a path around t
   assert.ok(hits(-1.92,5.165) && hits(-1.205,5.165))
   assert.ok(!hits(2.709,5.778))
   assert.ok(hits(-1.16,6.6))
-  for(const x of [-1.85,-.5]){
+  for(const x of [-1.90,-.5]){
     for(let y=5.8;y<7.16;y+=.02)assert.ok(!hits(x,y))
   }
   for(const y of [5.8,7.15]){
-    for(let x=-1.85;x<-.49;x+=.02)assert.ok(!hits(x,y))
+    for(let x=-1.90;x<-.49;x+=.02)assert.ok(!hits(x,y))
   }
 })
 
@@ -226,4 +238,81 @@ test('Keyboard and touch input respect thin walls, stop on release and cancel th
   assert.ok(walk.pose.y>stops[0].y+.15)
   handlers.pointerup({pointerId:1})
   assert.equal(walk.update(.1),false)
+})
+
+function inputFixture(){
+  function surface(left,top,width,height){
+    const captured=new Set()
+    return Object.assign(new EventTarget(),{
+      style:{},clientWidth:width,clientHeight:height,
+      getBoundingClientRect:()=>({left,top,width,height}),
+      setPointerCapture:id=>captured.add(id),
+      hasPointerCapture:id=>captured.has(id),
+      releasePointerCapture:id=>captured.delete(id),
+      send(type,pointerId,clientX,clientY,pointerType='touch'){
+        this.dispatchEvent(Object.assign(new Event('pointer'+type),{button:0,pointerId,clientX,clientY,pointerType}))
+        if(type==='up'||type==='cancel')captured.delete(pointerId)
+      }
+    })
+  }
+  const canvas=surface(0,0,400,800),stick=surface(20,680,100,100),knob={style:{}}
+  const walk=setup(canvas,stick,knob,()=>{},()=>{})
+  walk.setBounds([])
+  Object.assign(walk.pose,{yaw:0,pitch:0})
+  return {walk,canvas,stick,knob}
+}
+
+test('Floating stick and look work in either order and release independently',()=>{
+  for(const lookFirst of [true,false]){
+    const {walk,canvas,stick,knob}=inputFixture()
+    const look=()=>canvas.send('down',1,300,500)
+    if(lookFirst)look()
+    canvas.send('down',2,140,580)
+    assert.equal(stick.style.translate,'70px -150px')
+    assert.equal(walk.update(.1),false,'the stick starts centered under the finger')
+    if(!lookFirst)look()
+    canvas.send('move',2,140,530)
+    canvas.send('move',1,325,485)
+    const y=walk.pose.y
+    walk.update(.1)
+    assert.ok(walk.pose.y>y && walk.pose.yaw>0 && walk.pose.pitch>0)
+    const yaw=walk.pose.yaw
+    canvas.send(lookFirst?'cancel':'up',2,140,530)
+    assert.equal(stick.style.translate,'')
+    assert.equal(knob.style.transform,'translate(0px,0px)')
+    assert.equal(walk.update(.1),false)
+    canvas.send('move',1,350,485)
+    assert.ok(walk.pose.yaw>yaw)
+    canvas.send('cancel',1,350,485)
+    const after=walk.pose.yaw
+    canvas.send('move',1,390,485)
+    assert.equal(walk.pose.yaw,after)
+  }
+})
+
+test('Only intentional touch swipes trigger the hint and use touch look preferences',()=>{
+  const {walk,canvas,stick}=inputFixture()
+  let swipes=0
+  walk.onFirstLook(()=>swipes++)
+  walk.setTouchLook({sensitivity:2,invertY:true})
+  canvas.send('down',1,130,560)
+  canvas.send('move',1,130,500)
+  canvas.send('down',2,300,500)
+  canvas.send('move',2,303,503)
+  assert.equal(swipes,0)
+  assert.equal(walk.pose.yaw,0)
+  walk.clear()
+  assert.ok(!canvas.hasPointerCapture(1) && !canvas.hasPointerCapture(2))
+  assert.equal(stick.style.translate,'')
+  assert.equal(walk.update(.1),false)
+  for(const type of ['mouse','touch','touch']){
+    Object.assign(walk.pose,{yaw:0,pitch:0})
+    canvas.send('down',3,100,280,type)
+    canvas.send('move',3,120,300,type)
+    canvas.send('up',3,120,300,type)
+    const delta=20*(2.25/400)
+    assert.equal(walk.pose.yaw,type==='touch'?2*delta:delta)
+    assert.equal(walk.pose.pitch,type==='touch'?2*delta:-delta)
+    assert.equal(swipes,type==='touch'?1:0)
+  }
 })

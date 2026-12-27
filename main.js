@@ -11,6 +11,8 @@ import {createResident} from './resident.js';
 import {createPets} from './pets.js';
 import {createLevels} from './level.js';
 import {createLaundry} from './src/laundry.js';
+import {createLookControls} from './src/lookControls.js';
+import './src/lookControls.css';
 
 const $=id=>document.getElementById(id);
 const canvas=$('view'),load=$('load'),nav=$('navigation'),options=$('settings'),action=$('garageAction');
@@ -58,9 +60,11 @@ async function init(){
     playing=state;
     $('tour').querySelector('span').textContent=playing?'End tour':'Start tour';
     $('playIcon').setAttribute('d',playing?'M2 2H16V16H2Z':triangle);
-    if(playing){laundry.reset();$('hint').hidden=true}
+    if(playing){laundry.reset();$('hint').hidden=true;look.dismissHint()}
   }
   const motion=setup(canvas,$('stick'),$('knob'),wake,tourState);
+  const look=createLookControls({onChange:motion.setTouchLook});
+  motion.onFirstLook(look.onTouchLook);
   motion.setDoorBlocker(laundry.blocked);
   const levels=createLevels(renderer,scene,camera,motion.pose,wake,loading,(down,rects)=>{
     motion.setBounds(rects);
@@ -190,7 +194,7 @@ async function init(){
     b.onclick=()=>visit(i);
     $('places').append(b);return b;
   });
-  function open(dialog){if(levels.busy)return;motion.clear();last=0;dialog.showModal()}
+  function open(dialog){if(levels.busy)return;look.dismissHint();motion.clear();last=0;dialog.showModal()}
   $('rooms').onclick=()=>{buttons.forEach((b,i)=>b.setAttribute('aria-current',String(i===roomID)));open(nav)};
   $('options').onclick=()=>open(options);
   $('conditions').onclick=()=>{refreshWeather();open(outdoors)};
@@ -262,6 +266,7 @@ async function init(){
   prepared=true;
   if(view==='garage')goDown();
   else {loading(null);if(view==='phone'||view==='portfolio')portfolio.open(view==='phone'?'phone':'desk');wake()}
+  if(!levels.busy&&!portfolio.active)look.showHint();
   setTimeout(()=>$('hint').style.opacity='0',5800);
 }
 init().catch(err=>{

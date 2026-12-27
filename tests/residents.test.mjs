@@ -65,73 +65,94 @@ test('Taps through the bedroom and walk-in closet clear the new openings but sto
   }
 })
 
-test('Snowball runs both ways through the tube and lands on each tree, sofa and hammock', () => {
-  const scene = new Scene(), camera = new PerspectiveCamera(82, 1.4)
+test('Snowball and Ninja run through the tube without duplicates, visit the sofa and trees and go home', () => {
+  const scene = new Scene(), camera = new PerspectiveCamera(82,1.4)
   const pets = createPets(scene)
-  const cat = scene.getObjectByName('Snowball'), shadow = scene.getObjectByName('Shadow')
-  const home = new Vector3(-1.166, 1.133, -7.618)
-  const upper = new Vector3(-1.108, 1.448, -8.075)
-  const previous = home.clone()
-  camera.position.set(-.84, 1.55, -5.24)
-  camera.lookAt(-1, .89, -6.96)
-  const landings = [
-    new Vector3(-2.669,1.674,-5.217), new Vector3(-2.41,.444,-6.35),
-    new Vector3(-2.669,1.412,-7.814), home
-  ]
-  const crossings = []
-  let distance = 0, contact = 0
-  for (let i=0; i<=27*60; i++) {
-    pets.update(i/60,1/60,camera,i%2===0)
-    const p = cat.position
-    assert.ok(p.distanceTo(previous)<.105, 'no discontinuous jumps')
-    assert.ok(p.y>=0 && p.y<1.9)
-    assert.ok(shadow.position.equals(upper))
-    if (p.y<.05 && previous.y<.05) {
-      distance+=p.distanceTo(previous)
-      assert.ok(p.x> -2 && p.x<.49 && p.z> -7.25 && p.z< -5.64)
-      if (Math.abs(p.z+6.6)<.2 && (p.x+1.16)*(previous.x+1.16)<0) {
-        assert.ok(Math.abs(p.z+6.6)<.01 && p.y>=.01)
-        crossings.push(Math.sign(p.x-previous.x))
+  assert.deepEqual(scene.children.map(c=>c.name).sort(),['Loki','Ninja','Shadow','Snowball'])
+  const cat = scene.getObjectByName('Snowball'), ninja = scene.getObjectByName('Ninja')
+  const shadow = scene.getObjectByName('Shadow'), upper = new Vector3(-1.108,1.448,-8.075)
+  const green = new Vector3(-2.669,1.625,-5.217), seat = new Vector3(-2.431,.477,-6.465)
+  const tan = new Vector3(-2.669,1.363,-7.814)
+  camera.position.set(-.84,1.55,-5.24)
+  camera.lookAt(-1,.89,-6.96)
+
+  function track(actor, landings) {
+    const previous = actor.position.clone()
+    const state = { crossings:[], contact:0, distance:0, update }
+    function update() {
+      const p = actor.position
+      assert.ok(p.distanceTo(previous)<.105,'no discontinuous jumps')
+      assert.ok(p.y>=0 && p.y<1.9)
+      if (p.y<.05 && previous.y<.05) {
+        state.distance+=p.distanceTo(previous)
+        assert.ok(p.x> -2 && p.x<.49 && p.z> -7.25 && p.z< (actor===cat ? -5.64 : -2.25))
+        assert.ok(p.x>-.89 || p.z< -5.5,'clear of both chairs')
+        if (Math.abs(p.z+6.465)<.2 && (p.x+1.304)*(previous.x+1.304)<0) {
+          assert.ok(Math.abs(p.z+6.465)<.01 && p.y>=.01)
+          state.crossings.push(Math.sign(p.x-previous.x))
+        }
       }
+      if (state.contact<landings.length && p.distanceTo(landings[state.contact])<.0001) state.contact++
+      previous.copy(p)
     }
-    if (contact<landings.length && p.equals(landings[contact])) contact++
-    previous.copy(p)
+    return state
   }
-  assert.ok(distance>15)
-  assert.deepEqual(crossings,[-1,-1,1])
-  assert.equal(contact,4)
-  assert.ok(home.equals(cat.position))
+  const home = cat.position.clone(), counter = ninja.position.clone()
+  const snow = track(cat,[seat,green,seat,tan,seat,home])
+  const tux = track(ninja,[new Vector3(-.158,0,-2.274),seat,green,seat,counter])
+  for (let i=0; i<=62*60; i++) {
+    pets.update(i/60,1/60,camera,i%2===0)
+    snow.update()
+    tux.update()
+    assert.ok(shadow.position.equals(upper))
+    assert.ok(ninja.position.distanceTo(cat.position)>.48,'staggered outings')
+  }
+  assert.ok(snow.distance>15 && tux.distance>11)
+  assert.deepEqual(snow.crossings,[-1,-1,1])
+  assert.deepEqual(tux.crossings,[-1,1])
+  assert.equal(snow.contact,6)
+  assert.equal(tux.contact,5)
+  assert.ok(home.equals(cat.position) && counter.equals(ninja.position))
   assert.equal(pets.moving,false)
 
-  // The nose, paws and trailing tail must fit the 19 cm bore at both rims.
-  const mesh = cat.children.find(child=>child.isSkinnedMesh)
+  // Check the posed models at both rims and in the middle, including the
+  // ears and trailing tail. A centre-point test alone misses those collisions.
+  camera.position.set(.32,1.5,-6.465)
+  camera.lookAt(-1.304,.2,-6.465)
   const v = new Vector3()
-  for (const time of [6.13,6.3,6.49,6.61,8.84,9.2,9.26,18.93,19.2,19.48]) {
-    camera.position.set(.32,1.5,-6.6)
-    camera.lookAt(-1.16,.2,-6.6)
-    pets.update(time,1/60,camera,false)
-    assert.ok(cat.visible)
-    cat.updateMatrixWorld(true)
-    for (let j=0;j<mesh.geometry.attributes.position.count;j++) {
-      mesh.getVertexPosition(j,v).applyMatrix4(mesh.matrixWorld)
-      if (v.x< -1.54 || v.x> -.78 || Math.abs(v.z+6.60)>.22) continue
-      assert.ok(Math.hypot(v.y-.2,v.z+6.60)<.19,'tube clearance at '+time)
+  for (const [actor,times] of [
+    [cat,[8.14,8.43,8.68,8.92,23.94,24.18,24.52,34.54,34.85,35.22]],
+    [ninja,[40.78,41.08,41.43,41.77,52.13,52.42,52.75]]
+  ]) {
+    const mesh = actor.children.find(child=>child.isSkinnedMesh)
+    for (const time of times) {
+      pets.update(time,1/60,camera,false)
+      assert.ok(actor.visible)
+      actor.updateMatrixWorld(true)
+      let inside = 0
+      for (let j=0;j<mesh.geometry.attributes.position.count;j++) {
+        mesh.getVertexPosition(j,v).applyMatrix4(mesh.matrixWorld)
+        if (v.x< -1.664 || v.x> -.944) continue
+        assert.ok(Math.hypot(v.y-.194,v.z+6.465)<.18,'tube clearance at '+time)
+        inside++
+      }
+      assert.ok(inside>0,'sample actually covers the tunnel')
     }
   }
 
-  // Jump ahead from an offscreen interval. A narrow camera sees the cat on
-  // the floor but excludes its old perch, so stale culling bounds would fail.
+  // Jump ahead from an offscreen interval. A narrow camera sees Snowball
+  // on the floor but excludes the old perch, so stale culling bounds fail.
   camera.fov = 25
   camera.updateProjectionMatrix()
   camera.position.set(.25,1.35,-5.462)
-  camera.lookAt(-.01,.2,-7.05)
-  pets.update(27+17.75,1/60,camera,true)
+  camera.lookAt(-.43,.2,-6.465)
+  pets.update(62+6.95,1/60,camera,true)
   assert.ok(cat.visible && pets.moving)
   assert.ok(!shadow.visible)
   const mouth = cat.getObjectByName('Mouth')
   scene.updateMatrixWorld(true)
   const direction = mouth.parent.getWorldPosition(new Vector3()).sub(camera.position).normalize()
-  assert.equal(pets.tap(new Raycaster(camera.position, direction)),true)
-  pets.update(27+17.95,.2,camera,true)
+  assert.equal(pets.tap(new Raycaster(camera.position,direction)),true)
+  pets.update(62+7.15,.2,camera,true)
   assert.ok(mouth.scale.x>.9)
 })

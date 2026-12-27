@@ -315,14 +315,13 @@ const homes = {
   Shadow:   { x:-1.108, y:1.448, z:-8.075, yaw:-1.27,seated:false, shadow:[.72,.63] },
 }
 
-// The two seated cats keep their paws planted on the granite and desktop.
-// Solve these poses once. The sleeper has an independent animated curl.
-function plantPaws(legs, seated) {
+// The desktop sitter stays planted. The sleeper has an independent curl.
+function plantPaws(legs) {
   for (const {front,side,thigh,shin,foot} of legs) {
     const x = side * (front ? 4.86 : 5.97), z = front ? 9.3 : -10
-    const reach = front ? (seated ? 0 : 9.5 + side * 1.4) : 6
-    thigh.position.set(x, seated ? (front ? 19.83 : 8.98) : 8.43, z)
-    shin.position.set(x, seated && front ? 10.6 : 4.52, z + .44*reach)
+    const reach = front ? 0 : 6
+    thigh.position.set(x, front ? 19.83 : 8.98, z)
+    shin.position.set(x, front ? 10.6 : 4.52, z + .44*reach)
     foot.position.set(x,2.24,z+reach)
     alignLeg(thigh,shin,foot)
   }
@@ -332,6 +331,8 @@ function plantPaws(legs, seated) {
 const drape = [-.18,-.22,-.16,-.31,-.82,-1.11,-1.32,-1.49,-1.53,-1.58,-1.66,-1.78]
 function poseTail(tail, t, love, draped, sleeper, walk) {
   let x=0, y=7.52+(walk ? walk.lift+13*walk.pitch : 0), z=-14.3
+  // Curl from the base first so the tip leaves the far rim before rising.
+  const bend = walk?.tuck ? 2.03*sin(PI*walk.tuck)*walk.curl : 0
   for (let i=0; i<tail.length; ++i) {
     const wave = sin(t*1.71 - i*.28)
     const tip = i<=7 ? 0 : smoothstep(i,7,11)*sin(t*4-i*.48)*(.06+love*.24)
@@ -341,16 +342,17 @@ function poseTail(tail, t, love, draped, sleeper, walk) {
     // The rolled edge of the nest supports the sleeping cat's tail.
     if (sleeper) tilt += i<6 ? .20 : .055
     if (walk) {
-      tilt += i<6 ? .24 : .065
-      yaw -= .057*i
+      if (!draped) {
+        tilt += i<6 ? .24 : .065
+        yaw -= .057*i
+      }
       yaw = lerp(yaw, -.19-.091*i+.13*wave, walk.stand)
-      // A running cat uses its tail as a counterbalance. Lower and straighten
-      // it inside the tube, then curl it upright on the compact tree tops.
-      const sprint = walk.stride*(1-walk.perch)
-      const low = Math.max(walk.trail,walk.tube)
-      yaw = lerp(yaw, .05*wave, low) + walk.curl*(.68+.123*i)+.38*walk.crouch*(1-low)*(1-walk.perch)
-      const angle = .94+.17*wave-.31*walk.air+.58*walk.perch-.36*sprint-.19*walk.crouch*(1-walk.perch)
-      tilt = lerp(tilt, lerp(angle,.09+.045*wave,low), walk.stand)
+      const perch = walk.perch
+      tilt = lerp(tilt, .94+.19*wave-.31*walk.air + .58*perch, walk.stand)
+      tilt = lerp(tilt,1.84,walk.curl)
+      yaw = lerp(yaw,.09*wave,Math.max(walk.tuck,walk.curl))
+      tilt = lerp(tilt,.03+.04*wave,walk.tuck)
+      if (bend) tilt += bend*cos(PI*i/11)
     }
     tail[i].position.set(x,y,z)
     tail[i].rotation.set(tilt,yaw,0,'YXZ')
@@ -371,7 +373,7 @@ function makeCat(id, material, contact, shared, parts, model) {
   root.position.set(home.x,home.y,home.z)
   root.rotation.y = home.yaw
   const c=cos(home.yaw), s=sin(home.yaw)
-  const walk = name==='Snowball' ? windowCat(root,home) : null
+  const walk = name==='Snowball' || counter ? windowCat(root,home) : null
   const expression = bindExpression(head, shared.irises[coats[id].index], model.face)
   const { setDetail, position, markJaw } = bindRig(root, material, shared.attributes, parts, model)
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(.38,.64),contact)
@@ -380,7 +382,7 @@ function makeCat(id, material, contact, shared, parts, model) {
   shadow.scale.set(home.shadow[0],home.shadow[1],1)
   shadow.raycast = () => {}
   root.add(shadow)
-  if (!sleeper) plantPaws(legs,home.seated)
+  if (loki) plantPaws(legs)
   for (let i=0;i<2;i++) ears[i].position.set(5.04*(2*i-1),3.5,.14)
 
   // Follow the actual position of the keyboard relative to Loki's nose.
@@ -416,11 +418,11 @@ function makeCat(id, material, contact, shared, parts, model) {
     const keys=loki ? typingActivity(time-.19) : 0
     const basePitch=(loki ? lerp(-.51,keyboardPitch,keys) : counter ? -.19 : -.08+.31*sleep)
     const baseYaw=(loki ? lerp(.02,keyboardYaw,keys) : 0)+.071*sin(t*.81)
-    const sit=home.seated ? 1 : 0
+    const sit=home.seated ? 1-stand : 0
     head.position.set(0,14.6+10.62*sit-2.65*sleep+2.28*love+.23*breath,14.35-2.9*sit)
     if (walk) {
-      shadow.visible = walk.air < .001
-      head.position.y += walk.lift-13*walk.pitch-4.7*walk.sniff
+      shadow.visible = walk.air < .001 && !walk.tuck
+      head.position.y += walk.lift-13*walk.pitch-4.7*walk.sniff-3.4*walk.crouch
       head.position.z += 2.3*stand*(1-walk.perch)
       walkPaws(legs,walk,alignLeg)
     }
@@ -433,7 +435,7 @@ function makeCat(id, material, contact, shared, parts, model) {
       facing=Math.atan2(side,ahead)
       const visible=smoothstep(ahead/Math.max(.01,range),-.72,-.08)
       const near=1-smoothstep(range,1.35,2.94)
-      const weight=visible*near*(loki ? love : 1-sleep)*(1-stand*.83*(1-love))
+      const weight=visible*near*(loki ? love : 1-sleep)*(1-stand*.83*(1-love))*(1-(walk?.crouch ?? 0))
       const up=eye.y-root.position.y-.01*size*head.position.y
       const rate=1-Math.exp(-6*dt)
       gaze=lerp(gaze, weight*(clamp(facing,-1.15,1.24)-baseYaw), rate)
