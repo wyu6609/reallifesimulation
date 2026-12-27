@@ -2,6 +2,7 @@ import modelUrl from './home.bin.gz?url';
 import * as T from 'three';
 import {gunzipSync} from 'fflate';
 import groups from './groups.json';
+import {createFrameMonitor} from './adaptive.js';
 
 // Vertices are quantized in the Blender coordinate system. Convert once to Y up.
 async function unpack(scene, material) {
@@ -161,8 +162,8 @@ export async function createView(canvas) {
   const sets=await unpack(scene,mat);
   const tiers=mobile?[270000,475000,760000,1070000]:[485000,880000,1470000,2270000];
   const caps=mobile?[.88,1.12,1.4,1.78]:[.86,1,1.3,1.6];
-  let tier=mobile&&(navigator.deviceMemory||6)<=3?1:2,policy='Auto',slow=0,fast=0;
-  let last=0, average=17, samples=0;
+  let tier=mobile&&(navigator.deviceMemory||6)<=3?1:2,policy='Auto';
+  const frames=createFrameMonitor();
   function resize(){
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
     const scale=Math.min(devicePixelRatio||1,caps[tier],Math.sqrt(tiers[tier]/(w*h)));
@@ -173,17 +174,12 @@ export async function createView(canvas) {
     mirrorCamera.copy(camera);mirrorCamera.layers.enable(1);
     const s=Math.min(1,(tier<=1?340:564)/Math.max(w,h));
     target.setSize(Math.max(1,Math.floor(w*s)),Math.max(1,Math.floor(h*s)));
-    u.invSize.value.set(1/canvas.width,1/canvas.height); last=0;fast=slow=samples=0;average=17;
+    u.invSize.value.set(1/canvas.width,1/canvas.height); frames.reset();
   }
-  function observe(t){
+  function observe(ms){
     if(policy!=='Auto')return;
-    const dt=t-last;last=t;
-    if(dt>180||dt<3){samples=slow=fast=0;return}
-    average=average*.92+dt*.08;
-    if(++samples<12)return;
-    slow=average>27?slow+1:0;fast=average<18.9?fast+1:0;
-    if(slow>=21&&tier>0){tier--;resize()}
-    else if(fast>160&&tier<3){tier++;resize()}
+    const next=frames.sample(ms,tier);
+    if(next!==tier){tier=next;resize()}
   }
   function setPolicy(s){policy=s;tier=s==='Eco'?0:s==='High'?3:2;resize()}
   function draw(p,preload=false){

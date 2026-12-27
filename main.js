@@ -21,7 +21,7 @@ function toast(message){
 async function init(){
   const render=await createView(canvas);
   const {scene,renderer,camera}=render;
-  let busy=false,playing=false,last=0,roomID=-1,clock=0,idleTimer=0,dirty=true;
+  let busy=false,playing=false,continuous=false,last=0,roomID=-1,clock=0,idleTimer=0,dirty=true;
   const ray=new Raycaster(),point=new Vector2();
   function wake(){
     if(idleTimer){clearTimeout(idleTimer);idleTimer=0}
@@ -68,15 +68,18 @@ async function init(){
   function frame(time){
     busy=false;
     if(document.hidden||nav.open||options.open||levels.busy){last=0;return}
-    const dt=last?Math.min((time-last)*.001,.1):.01667;last=time;clock+=dt;
+    const elapsed=last?time-last:0;
+    const dt=elapsed?Math.min(elapsed*.001,.1):.01667;last=time;clock+=dt;
     const p=motion.pose;
     const moving=motion.update(dt);
+    const sampling=moving||levels.active;
+    if(sampling||continuous)render.observe(sampling&&continuous?elapsed:0);
+    continuous=sampling;
     const animate=levels.update(clock,dt,render.tier,moving);
     const at=roomAt(p);
     if(at!==roomID){roomID=at;$('room').textContent=at===7?'B1 garage':stops[at].name}
     const hide=!(levels.active||nearDoor()&&!playing);
     if(action.hidden!==hide)action.hidden=hide;
-    if(moving||levels.active)render.observe(time);
     if(levels.active){
       levels.draw();wake();return;
     }
