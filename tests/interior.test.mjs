@@ -46,6 +46,36 @@ test('The full-height kitchen wall ends flush with the granite and carries its b
   assert.ok(Math.abs(edge-trim-.012)<.0002)
 })
 
+test('The wall beyond the upper cabinets stays flush behind the green cat tree',()=>{
+  const wall=new Mesh(geometry[1],material), kitchen=new Mesh(geometry[7],material)
+  const back=probe(wall,[-2.67,5.6,2.3],[-1,0,0],.6)
+  assert.ok(Math.abs(back-.44533)<.0002)
+  for(const y of [4.70,4.75,4.78,5.015]){
+    for(const height of [1.1,1.7,2.18,2.48,2.69]){
+      const origin=[-2.67,y,height]
+      assert.ok(Math.abs(probe(wall,origin,[-1,0,0],.6)-back)<.0002)
+      assert.equal(probe(kitchen,origin,[-1,0,0],back-.0002),undefined)
+    }
+  }
+})
+
+test('The kitchen light runs across the kitchen and the ceiling has no baked shadow patches',()=>{
+  const ceiling=new Mesh(geometry[3],material)
+  const above=(x,y)=>probe(ceiling,[x,y,2.5],[0,0,1],.3)
+  for(const sign of [-1,1]){
+    assert.ok(Math.abs(above(-1.786+sign*.54,3.441)-.1345)<.001,'lit panel')
+    assert.ok(Math.abs(above(-1.786,3.441+sign*.4)-.22)<.001,'bare plaster')
+  }
+  const {position,normal,baked,surface}=geometry[3].attributes
+  let samples=0
+  for(let i=0;i<position.count;i++){
+    if(surface.getX(i)!==89 || normal.getY(i)>-.99 || Math.abs(position.getY(i)-2.72)>.0002) continue
+    assert.ok(baked.getX(i)>=.4,'no dark marks left by repositioned lights or walls')
+    samples++
+  }
+  assert.ok(samples>6000)
+})
+
 test('The wall above the living room desk is clear and evenly lit',()=>{
   const desk=geometry[11].attributes.position
   for(let i=0;i<desk.count;i++){
