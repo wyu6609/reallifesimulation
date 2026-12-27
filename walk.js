@@ -15,6 +15,7 @@ export const detailViews = new Map([
   ['range', {x:-.904, y:3.561, yaw:-1.51, pitch:-.211}],
   ['sink', {x:-1.612, y:3.35, yaw:-.22, pitch:-.44}],
   ['drawers', {x:2.468, y:7.467, yaw:-1.353, pitch:-.697}],
+  ['chair', {x:2.49, y:6.942, yaw:-.58425, pitch:-.61}],
   ['doors', {x:2.19, y:6.56, yaw:3.185, pitch:-.231}],
   ['island', {x:-.07, y:6.102, yaw:-2.5525, pitch:-.057}],
   ['counter', {x:-.618, y:6.21, yaw:-2.447, pitch:-.43}],

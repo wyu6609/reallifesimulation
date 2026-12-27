@@ -117,22 +117,26 @@ test('The living room tunnel has a lined passage through both ends',()=>{
   }
 })
 
-test('The counter chairs use the same geometry with two different finishes',()=>{
-  const {position,baked}=living.geometry.attributes
-  function chair(center){
+test('The white chair by the window matches the black island chair and faces the standing desk',()=>{
+  function chair(mesh,cx,cy){
+    const {position,baked}=mesh.geometry.attributes
     const points=[]
     for(let i=0;i<position.count;i++){
-      const x=position.getX(i)-center, y=position.getY(i), z=position.getZ(i)
-      if(Math.abs(x)>.31 || z< -5.48 || z> -4.85 || y>1.26) continue
-      points.push([Math.round(x*6000) || 0,y,z,baked.getX(i)])
+      const x=position.getX(i)-cx, y=-position.getZ(i)-cy, height=position.getY(i)
+      if(Math.abs(x)>.31 || Math.abs(y)>.32 || height>1.26)continue
+      points.push([x,y,height,baked.getX(i)])
     }
     return points
   }
-  const black=chair(-1.92), white=chair(-1.205)
+  const black=chair(living,-1.92,5.16483333), white=chair(bedroom,1.87,7.697)
+  assert.equal(chair(living,-1.205,5.16483333).length,0)
   assert.ok(black.length>1000)
   assert.equal(white.length,black.length)
+  const angle=-24*Math.PI/180, c=Math.cos(angle), s=Math.sin(angle)
   for(let i=0;i<black.length;i++){
-    assert.deepEqual(black[i].slice(0,3),white[i].slice(0,3))
+    const [x,y,h]=black[i], [u,v,height]=white[i]
+    assert.ok(Math.abs(x*c-y*s-u)<1/6000 && Math.abs(x*s+y*c-v)<1/6000)
+    assert.equal(h,height)
   }
   const average=c=>c.reduce((sum,p)=>sum+p[3],0)/c.length
   assert.ok(average(white)>3*average(black))

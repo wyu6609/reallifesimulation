@@ -87,7 +87,7 @@ test('Snowball and Ninja run through the tube without duplicates, visit the sofa
       if (p.y<.05 && previous.y<.05) {
         state.distance+=p.distanceTo(previous)
         assert.ok(p.x> -2 && p.x<.49 && p.z> -7.25 && p.z< (actor===cat ? -5.64 : -2.25))
-        assert.ok(p.x>-.89 || p.z< -5.5,'clear of both chairs')
+        assert.ok(p.x> -1.60 || p.z< -5.5,'clear of the island chair')
         if (Math.abs(p.z+6.465)<.2 && (p.x+1.304)*(previous.x+1.304)<0) {
           assert.ok(Math.abs(p.z+6.465)<.01 && p.y>=.01)
           state.crossings.push(Math.sign(p.x-previous.x))

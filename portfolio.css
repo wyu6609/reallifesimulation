@@ -88,15 +88,38 @@
 }
 #monitor.online #desktopSite { opacity:1; pointer-events:auto }
 #portfolioStatus {
-  display:grid;
-  place-items:center;
-  margin:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:1em;
   height:100%;
-  padding:9%;
   text-align:center;
-  font-weight:500;
   font-size:32px;
 }
+#portfolioStatus .mark { width:3em; height:3em; border-radius:.7em }
+.portfolio-bar {
+  width:min(12em,65%);
+  height:.38em;
+  background:#ffffff26;
+  border-radius:1em;
+  overflow:hidden;
+}
+.portfolio-bar::before {
+  content:'';
+  display:block;
+  width:50%;
+  height:100%;
+  border-radius:inherit;
+  background:linear-gradient(90deg,#ffa549,var(--gold));
+  transform:translateX(50%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .portfolio-bar::before { animation:glide 1.1s infinite alternate ease-in-out }
+}
+#portfolioDelay { margin:0; max-width:min(80%,24em); line-height:1.4 }
+#portfolioViewer.phone-mode:not(.reading) .portfolio-bar { background:#241f2d24 }
+#portfolioViewer.phone-mode:not(.reading) .portfolio-bar::before { background:#b96013 }
 #portfolioViewer.phone-mode:not(.reading) #monitor {
   width:390px;
   height:844px;
@@ -129,6 +152,7 @@
 #portfolioViewer.reading #portfolioStatus { font-size:17px }
 #portfolioViewer.phone-mode.reading #monitor { max-width:490px }
 @media (pointer:coarse),(max-width:700px) {
+  #portfolioViewer:not(.phone-mode):not(.reading) #portfolioStatus { font-size:46px }
   #rooms #room { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   #deskAction { left:auto; right:var(--r); transform:none; font-size:14px; padding:0 13px }
   #deskAction kbd, #portfolioViewer kbd { display:none }

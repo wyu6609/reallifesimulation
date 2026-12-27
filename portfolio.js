@@ -20,7 +20,11 @@ export function createPortfolio({canvas, camera, motion, wake, apartment, desk})
     <dialog id="portfolioViewer" aria-label="William Yu's portfolio">
       <div id="monitor" hidden>
         <iframe id="desktopSite" title="William Yu's interactive portfolio" allow="fullscreen" tabindex="-1"></iframe>
-        <p id="portfolioStatus" role="status">Opening portfolio…</p>
+        <div id="portfolioStatus">
+          <img class="mark" src="./3jsq-192.png?v=2" alt="" width="68" height="68">
+          <div class="portfolio-bar" role="progressbar" aria-label="Loading portfolio"></div>
+          <p id="portfolioDelay" role="status" hidden>Still loading. Open yuwilliam.com above to view the portfolio directly.</p>
+        </div>
       </div>
       <a id="portfolio" class="glass" href="${website.href}" target="_blank" rel="noopener noreferrer"
         aria-label="Visit yuwilliam.com in a new tab">yuwilliam.com
@@ -56,7 +60,7 @@ export function createPortfolio({canvas, camera, motion, wake, apartment, desk})
       $('portfolioStatus').hidden=true
     },{once:true})
     timer=setTimeout(() => {
-      $('portfolioStatus').textContent='Still loading. Open yuwilliam.com above to view the portfolio directly.'
+      $('portfolioDelay').hidden=false
     },8500)
     frame.src=website.href
   }
