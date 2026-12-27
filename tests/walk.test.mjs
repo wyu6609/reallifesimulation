@@ -18,12 +18,34 @@ test('The room and detail shortcuts clear the walls and furniture',()=>{
     assert.ok(walls.every(([a,b,c,d])=>Math.max(a-x,x-c,b-y,y-d)>=.18))
 })
 
+const livingWindow=walls.find(([left,y,right])=>left<0 && right<0 && y===8.42)
+
+test('The living wall follows the upper cabinets and the sofa and cat trees move with it',()=>{
+  const rangeWall=walls.find(([x,y,,end])=>x<0 && y===2.32 && end===5.17)
+  const cabinetFace=rangeWall[2]+.34
+  const side=walls.find(([x,y,,end])=>x<0 && y===5.17 && end===8.54)
+  assert.ok(Math.abs(side[2]-cabinetFace)<1e-6)
+  assert.equal(livingWindow[0],side[2])
+  const seating=walls.filter(([x,y,,end])=>x<side[2]+.04 && y>5.17 && end<8.42)
+  assert.equal(seating.length,3)
+  const [near,sofa,far]=seating.sort((a,b)=>a[1]-b[1])
+  assert.ok(seating.every(([left,,right])=>left>=side[2] && right>left))
+  assert.ok(near[3]<=sofa[1] && sofa[3]<=far[1]+.01)
+  const walk=setup(target,target,{style:{}},()=>{},()=>{})
+  Object.assign(walk.pose,{x:-2,y:(sofa[1]+sofa[3])/2,yaw:-Math.PI/2})
+  handlers.keydown({code:'KeyW',preventDefault(){}})
+  for(let i=0;i<15;i++)walk.update(.1)
+  handlers.keyup({code:'KeyW'})
+  assert.ok(walk.pose.x>=sofa[2]+.18 && walk.pose.x<sofa[2]+.25,'movement stops at the new sofa edge')
+})
+
 test('The kitchen column clears the desk, both cat slings and the middle of the window',()=>{
   const column=walls.find(([x,y,right,end])=>x<0 && right<0 && y===4.38 && end===5.17)
   assert.ok(column)
   for(const eye of [stops[0],detailViews.get('hall')]){
     // The far edge of the post is the limiting edge when looking left.
-    for(const [x,y] of [[-.823,7.73],[-1.461,7.61],[-1.403,8.07],[-2.115,8.42]]){
+    const middle=(livingWindow[0]+livingWindow[2])/2
+    for(const [x,y] of [[-.823,7.73],[-1.461,7.61],[-1.403,8.07],[middle,livingWindow[1]]]){
       const rayX=eye.x+(x-eye.x)*(column[3]-eye.y)/(y-eye.y)
       assert.ok(rayX>column[2]+.012,'line of sight also clears the baseboard')
     }

@@ -85,7 +85,7 @@ void main(){
     float c=texture2D(grain,uv*vec2(2.9,2.1)).r;
     float seam=max(edge.x*min(1.,.013/width.x),edge.y*min(1.,.0015/width.y));
     color*= (.75+.52*variation)*(.64+.23*a+.35*b+.15*c)*(1.-.47*seam);
-    float living=pow(max(0.,dot(normalize(vec3(-1.10,2.57,-6.35)-world),R)),48.);
+    float living=pow(max(0.,dot(normalize(vec3(-1.59,2.57,-6.35)-world),R)),48.);
     float foyer=pow(max(0.,dot(normalize(vec3(-.15,2.57,-1.86)-world),R)),48.);
     float kitchen=pow(max(0.,dot(normalize(vec3(-3.25,2.57,-3.50)-world),R)),48.);
     float bedroom=pow(max(0.,dot(normalize(vec3(2.43,2.57,-6.14)-world),R)),48.);
